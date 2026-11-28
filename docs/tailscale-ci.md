@@ -110,7 +110,10 @@ The workflow lives in `.github/workflows/deploy.yml` and runs on pushes to
 1. **Plan** evaluates `nixosConfigurations.<host>.config.system.build.toplevel`
    for every deployable host at `HEAD` and at `HEAD~1`. Hosts whose derivation
    path changed are passed to the deploy matrix. A `workflow_dispatch` input
-   named `force` deploys every host regardless.
+   named `force` deploys every host regardless. A commit message in the push
+   can also override the plan: `[deploy-skip]` skips every deploy, and
+   `[deploy-all]` deploys every host regardless of what changed (a skip wins if
+   both appear).
 2. **Deploy** runs one matrix job per changed host. Each job mints its own
    `tag:ci` key from hetm, joins the tailnet, and runs
    `nix run .#deploy -- --remote-build .#<host>`.

@@ -56,7 +56,32 @@ jobs:
             base=$(git rev-parse HEAD~1)
           fi
 
-          if [[ "${FORCE:-false}" == "true" || -z "$base" ]]; then
+          # Commit messages in this push can override the usual diff-based plan:
+          #   [deploy-skip] never deploy anything from this push
+          #   [deploy-all]  deploy every host, regardless of what changed
+          # Check the whole batch so a marker on any commit in the push applies.
+          if [[ -n "$base" ]]; then
+            messages=$(git log --format='%B' "${base}..HEAD")
+          else
+            messages=$(git log -1 --format='%B' HEAD)
+          fi
+
+          skip_deploy=false
+          deploy_all=false
+          if grep -qiF '[deploy-skip]' <<< "$messages"; then
+            skip_deploy=true
+          fi
+          if grep -qiF '[deploy-all]' <<< "$messages"; then
+            deploy_all=true
+          fi
+
+          if [[ "$skip_deploy" == "true" ]]; then
+            echo "::notice::[deploy-skip] found in commit message; skipping all deploys"
+            changed='[]'
+          elif [[ "$deploy_all" == "true" ]]; then
+            echo "::notice::[deploy-all] found in commit message; deploying every host"
+            changed="$all"
+          elif [[ "${FORCE:-false}" == "true" || -z "$base" ]]; then
             echo "Forcing deploy of every host (force=${FORCE:-false}, base=${base:-none})"
             changed="$all"
           else
