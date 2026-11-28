@@ -46,6 +46,7 @@ in
           modules.tailscale
           modules.caddy
           modules.jellyfin
+          modules.seerr
         ];
 
         networking.hostId = "7d2a9c41";
@@ -165,6 +166,8 @@ in
         environment.persistence.${config.olympia.persistencePath}.directories = [
           "/var/lib/caddy"
         ];
+
+        olympia.seerr.host = "request.cleslie.uk";
 
         olympia.admins.admin = {
           description = "Admin user";

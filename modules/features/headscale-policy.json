@@ -22,6 +22,13 @@
       "dst": ["tag:server:2049"]
     },
 
+    // Seerr on hermes reaches the Radarr and Sonarr APIs on atlas.
+    {
+      "action": "accept",
+      "src": ["tag:server"],
+      "dst": ["tag:server:7878,8989"]
+    },
+
     // CI may only reach deploy targets over SSH.
     {
       "action": "accept",
