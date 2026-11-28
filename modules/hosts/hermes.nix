@@ -13,6 +13,7 @@ in
         modules.ssh
         modules.zfs
         modules.impermanent
+        modules.tailscale
       ];
 
       networking.hostId = "7d2a9c41";
@@ -33,6 +34,20 @@ in
 
           efi.canTouchEfiVariables = true;
         };
+      };
+
+      olympia.tailscale = {
+        authKeyFile = ../../secrets/tailscale-auth-bootstrap-key.age;
+        ssh = true;
+      };
+      olympia.deploy = {
+        enable = true;
+        hostname = "hermes.net.cleslie.uk";
+        publicKeys = [ ];
+        sshOpts = [
+          "-o"
+          "StrictHostKeyChecking=accept-new"
+        ];
       };
 
       olympia.admins.admin = {
