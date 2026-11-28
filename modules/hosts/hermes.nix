@@ -41,6 +41,7 @@ in
         opensshKeys = [
           "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHW89GwFXo01iKQKY6NVRTN61/1SIoYhN3sAo18hLY17 ssh@cleslie.uk"
         ];
+        passwordFile = ../../secrets/hermes-admin-pw.age;
       };
 
       olympia.storage = {
