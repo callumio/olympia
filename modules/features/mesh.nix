@@ -95,9 +95,12 @@ in
                 base_domain = cfg.baseDomain;
                 override_local_dns = true;
 
+                # DoH URLs are resolved by tailscaled itself (Cloudflare and
+                # Quad9 are well-known, so no bootstrap lookup is needed), which
+                # keeps MagicDNS working while avoiding plaintext port 53.
                 nameservers.global = [
-                  "1.1.1.1"
-                  "1.0.0.1"
+                  "https://cloudflare-dns.com/dns-query"
+                  "https://dns.quad9.net/dns-query"
                 ];
               };
               unix_socket_permission = "0770";
@@ -200,8 +203,11 @@ in
 
             extraUpFlags =
               lib.optional (cfg.loginServer != null) "--login-server=${cfg.loginServer}"
-              ++ lib.optional (!cfg.acceptDns) "--accept-dns=false"
               ++ lib.optional cfg.ssh "--ssh";
+
+            # accept-dns is a persisted preference rather than a login flag, so
+            # reconcile it on every boot; extraUpFlags only run at first auth.
+            extraSetFlags = [ "--accept-dns=${lib.boolToString cfg.acceptDns}" ];
           };
         }
         (lib.optionalAttrs (options.environment ? persistence) {
