@@ -29,94 +29,164 @@ in
   hosts.hermes = {
     system = "x86_64-linux";
 
-    module = { ... }: {
-      imports = [
-        modules.base
-        modules.core
-        modules.ssh
-        modules.zfs
-        modules.impermanent
-        modules.tailscale
-      ];
-
-      networking.hostId = "7d2a9c41";
-      time.timeZone = "Europe/London";
-
-      boot = {
-        initrd.availableKernelModules = [
-          "xhci_pci"
-          "ahci"
-          "sd_mod"
+    module =
+      {
+        config,
+        lib,
+        pkgs,
+        ...
+      }:
+      {
+        imports = [
+          modules.base
+          modules.core
+          modules.ssh
+          modules.zfs
+          modules.impermanent
+          modules.tailscale
+          modules.caddy
+          modules.jellyfin
         ];
 
-        loader = {
-          systemd-boot = {
-            enable = true;
-            configurationLimit = 5;
+        networking.hostId = "7d2a9c41";
+        time.timeZone = "Europe/London";
+
+        boot = {
+          initrd.availableKernelModules = [
+            "xhci_pci"
+            "ahci"
+            "sd_mod"
+          ];
+
+          loader = {
+            systemd-boot = {
+              enable = true;
+              configurationLimit = 5;
+            };
+
+            efi.canTouchEfiVariables = true;
+          };
+        };
+
+        olympia.tailscale = {
+          authKeyFile = ../../secrets/tailscale-auth-bootstrap-key.age;
+          ssh = true;
+        };
+        olympia.deploy = {
+          enable = true;
+          hostname = "hermes.net.cleslie.uk";
+          publicKeys = [ ];
+          sshOpts = [
+            "-o"
+            "StrictHostKeyChecking=accept-new"
+          ];
+        };
+
+        # atlas exports /media read-only and /photos read-write. Photos is a hard
+        # mount because it is writable; media can be soft because a stale read
+        # only fails the operation.
+        fileSystems = {
+          "/media" = nfsMount {
+            share = "/media";
+            options = [
+              "ro"
+              "soft"
+              "timeo=50"
+              "retrans=5"
+            ];
           };
 
-          efi.canTouchEfiVariables = true;
+          "/photos" = nfsMount {
+            share = "/photos";
+            options = [
+              "rw"
+              "hard"
+            ];
+          };
         };
-      };
 
-      olympia.tailscale = {
-        authKeyFile = ../../secrets/tailscale-auth-bootstrap-key.age;
-        ssh = true;
-      };
-      olympia.deploy = {
-        enable = true;
-        hostname = "hermes.net.cleslie.uk";
-        publicKeys = [ ];
-        sshOpts = [
-          "-o"
-          "StrictHostKeyChecking=accept-new"
+        # N100 (Alder Lake-N) iGPU. QSV needs the iHD driver, oneVPL and the
+        # OpenCL runtime for tone mapping/subtitle burn-in.
+        hardware = {
+          enableRedistributableFirmware = true;
+
+          graphics = {
+            enable = true;
+            extraPackages = with pkgs; [
+              intel-media-driver
+              intel-compute-runtime
+              vpl-gpu-rt
+            ];
+          };
+        };
+
+        services.jellyfin = {
+          forceEncodingConfig = true;
+
+          hardwareAcceleration = {
+            enable = true;
+            type = "qsv";
+            device = "/dev/dri/renderD128";
+          };
+
+          transcoding = {
+            enableHardwareEncoding = true;
+            hardwareDecodingCodecs = {
+              h264 = true;
+              hevc = true;
+              hevc10bit = true;
+              vp9 = true;
+              av1 = true;
+            };
+            hardwareEncodingCodecs.hevc = true;
+          };
+        };
+
+        # systemd's PrivateUsers=self does not map supplementary groups, so the
+        # jellyfin user would lose access to /dev/dri/renderD128 even with the
+        # render group. "identity" maps the first 65536 UIDs/GIDs 1:1 and keeps
+        # the capability isolation.
+        systemd.services.jellyfin = {
+          environment.LIBVA_DRIVER_NAME = "iHD";
+          serviceConfig.PrivateUsers = lib.mkForce "identity";
+        };
+
+        users.users.jellyfin.extraGroups = [
+          "video"
+          "render"
         ];
-      };
 
-      # atlas exports /media read-only and /photos read-write. Photos is a hard
-      # mount because it is writable; media can be soft because a stale read
-      # only fails the operation.
-      fileSystems = {
-        "/media" = nfsMount {
-          share = "/media";
-          options = [
-            "ro"
-            "soft"
-            "timeo=50"
-            "retrans=5"
-          ];
-        };
+        services.caddy.virtualHosts."watch.cleslie.uk".extraConfig = ''
+          reverse_proxy 127.0.0.1:8096 {
+            flush_interval -1
+          }
+        '';
 
-        "/photos" = nfsMount {
-          share = "/photos";
-          options = [
-            "rw"
-            "hard"
-          ];
-        };
-      };
-
-      olympia.admins.admin = {
-        description = "Admin user";
-        extraGroups = [ "wheel" ];
-        opensshKeys = [
-          "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHW89GwFXo01iKQKY6NVRTN61/1SIoYhN3sAo18hLY17 ssh@cleslie.uk"
+        environment.persistence.${config.olympia.persistencePath}.directories = [
+          "/var/lib/caddy"
         ];
-        passwordFile = ../../secrets/hermes-admin-pw.age;
-      };
 
-      olympia.storage = {
-        disks.boot = {
-          device = "/dev/disk/by-id/wwn-0x5000000123456789";
-          efi = true;
+        olympia.admins.admin = {
+          description = "Admin user";
+          extraGroups = [ "wheel" ];
+          opensshKeys = [
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHW89GwFXo01iKQKY6NVRTN61/1SIoYhN3sAo18hLY17 ssh@cleslie.uk"
+          ];
+          passwordFile = ../../secrets/hermes-admin-pw.age;
         };
 
-        pools.rpool = {
-          mode = "single";
-          members = [ "boot" ];
-          profile = "impermanent";
+        olympia.storage = {
+          disks.boot = {
+            device = "/dev/disk/by-id/wwn-0x5000000123456789";
+            efi = true;
+          };
+
+          pools.rpool = {
+            mode = "single";
+            members = [ "boot" ];
+            profile = "impermanent";
+          };
         };
       };
-    };
   };
 }

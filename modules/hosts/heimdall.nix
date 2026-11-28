@@ -8,6 +8,7 @@ in
 
     module =
       {
+        config,
         pkgs,
         ...
       }:
@@ -27,6 +28,12 @@ in
 
         networking.hostId = "1206fe36";
         time.timeZone = "Europe/London";
+
+        # Caddy's ACME account and certificates; otherwise every boot obtains
+        # new certificates.
+        environment.persistence.${config.olympia.persistencePath}.directories = [
+          "/var/lib/caddy"
+        ];
 
         environment.systemPackages = with pkgs; [
           hello
