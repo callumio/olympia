@@ -1,6 +1,29 @@
 { config, ... }:
 let
   modules = config.flake.modules.nixos;
+
+  # NFSv4 paths are relative to the server's fsid=0 root (/srv/nfs on atlas),
+  # so the client mounts :/media and :/photos, not the server-side paths.
+  nfsMount =
+    {
+      share,
+      options,
+    }:
+    {
+      device = "atlas.net.cleslie.uk:${share}";
+      fsType = "nfs4";
+      options = [
+        "_netdev"
+        "nofail"
+        "noatime"
+        "nosuid"
+        "nodev"
+        "noexec"
+        "x-systemd.automount"
+        "x-systemd.requires=tailscaled-autoconnect.service"
+      ]
+      ++ options;
+    };
 in
 {
   hosts.hermes = {
@@ -48,6 +71,29 @@ in
           "-o"
           "StrictHostKeyChecking=accept-new"
         ];
+      };
+
+      # atlas exports /media read-only and /photos read-write. Photos is a hard
+      # mount because it is writable; media can be soft because a stale read
+      # only fails the operation.
+      fileSystems = {
+        "/media" = nfsMount {
+          share = "/media";
+          options = [
+            "ro"
+            "soft"
+            "timeo=50"
+            "retrans=5"
+          ];
+        };
+
+        "/photos" = nfsMount {
+          share = "/photos";
+          options = [
+            "rw"
+            "hard"
+          ];
+        };
       };
 
       olympia.admins.admin = {

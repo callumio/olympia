@@ -15,6 +15,13 @@
       "dst": ["*:*"]
     },
 
+    // Cross server NFS
+    {
+      "action": "accept",
+      "src": ["tag:server"],
+      "dst": ["tag:server:2049"]
+    },
+
     // CI may only reach deploy targets over SSH.
     {
       "action": "accept",
