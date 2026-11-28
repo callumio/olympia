@@ -1,6 +1,7 @@
 let
   heimdall = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKtgoFYu7sDOFrfxxTY8j0dKVIqFlLmwjTt19WLxRmLf root@heimdall";
   atlas = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIINlwdKxZPFcpb8Q+FklsvqjgVbuFwCY48DuemuWmRu3 root@atlas";
+  hermes = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILnmnOWpdewwytd15JcnJvJWbIE8hcMu/pp1TPqsvdol root@hermes";
   admin = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHW89GwFXo01iKQKY6NVRTN61/1SIoYhN3sAo18hLY17 ssh@cleslie.uk";
 in
 {
@@ -12,9 +13,14 @@ in
     atlas
     admin
   ];
+  "hermes-admin-pw.age".publicKeys = [
+    hermes
+    admin
+  ];
   "tailscale-auth-bootstrap-key.age".publicKeys = [
     atlas
     heimdall
+    hermes
     admin
   ];
   "wg-conf.age".publicKeys = [
