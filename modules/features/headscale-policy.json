@@ -29,6 +29,20 @@
       "dst": ["tag:server:7878,8989,8096"]
     },
 
+    // Aurral on hermes reaches slskd on atlas
+    {
+      "action": "accept",
+      "src": ["tag:server"],
+      "dst": ["tag:server:5030"]
+    },
+
+    // Aurral web UI/API, exposed on the tailnet from hermes
+    {
+      "action": "accept",
+      "src": ["tag:server"],
+      "dst": ["tag:server:3001"]
+    },
+
     // CI may only reach deploy targets over SSH.
     {
       "action": "accept",

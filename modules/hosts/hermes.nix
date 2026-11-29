@@ -83,17 +83,15 @@ in
           ];
         };
 
-        # atlas exports /media read-only and /photos read-write. Photos is a hard
-        # mount because it is writable; media can be soft because a stale read
-        # only fails the operation.
+        # atlas exports /media read-write. Aurral runs on hermes and needs to
+        # write its music library and remove imported slskd downloads, so this
+        # uses a hard mount rather than the previous read-only soft mount.
         fileSystems = {
           "/media" = nfsMount {
             share = "/media";
             options = [
-              "ro"
-              "soft"
-              "timeo=50"
-              "retrans=5"
+              "rw"
+              "hard"
             ];
           };
 
@@ -157,14 +155,46 @@ in
           "render"
         ];
 
+        # Aurral writes its library straight into atlas' /media/music. slskd
+        # stays on atlas and is reached over the tailnet.
+        services.aurral = {
+          enable = true;
+
+          environment = {
+            DOWNLOAD_FOLDER = "/media/music";
+            FILE_BROWSE_ROOTS = "/media/music,/media/downloads/slskd/complete";
+            TRUST_PROXY = "true";
+          };
+
+          directories = [ "/media/downloads/slskd/complete" ];
+        };
+
+        # The library is managed by atlas; do not try to chown the NFS mount
+        # from hermes.
+        systemd.tmpfiles.settings."10-aurral" = lib.mkForce { };
+
+        systemd.services.aurral = {
+          unitConfig.RequiresMountsFor = [ "/media" ];
+
+          # Keep library files readable through NFS.
+          serviceConfig.UMask = lib.mkForce "0022";
+        };
+
+        networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 3001 ];
+
         services.caddy.virtualHosts."watch.cleslie.uk".extraConfig = ''
           reverse_proxy 127.0.0.1:8096 {
             flush_interval -1
           }
         '';
 
+        services.caddy.virtualHosts."music.cleslie.uk".extraConfig = ''
+          reverse_proxy 127.0.0.1:3001
+        '';
+
         environment.persistence.${config.olympia.persistencePath}.directories = [
           "/var/lib/caddy"
+          "/var/lib/aurral"
         ];
 
         olympia.seerr.host = "request.cleslie.uk";

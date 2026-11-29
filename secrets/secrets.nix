@@ -27,6 +27,10 @@ in
     atlas
     admin
   ];
+  "slskd-env.age".publicKeys = [
+    atlas
+    admin
+  ];
   "zeroclaw-env.age".publicKeys = [
     heimdall
     admin

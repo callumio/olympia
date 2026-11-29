@@ -9,8 +9,9 @@ _:
     {
       # NFSv4 pseudo-root. The client sees /media and /photos; the bind mounts
       # keep the public export tree separate from /tank/backup.
-      # /media is the library only. qBittorrent's download area stays local to
-      # atlas and is deliberately not exported.
+      # /media is the library. qBittorrent's download area stays local to
+      # atlas, while slskd downloads live under /media/downloads for Aurral on
+      # hermes.
       fileSystems."/srv/nfs/media" = {
         device = "/tank/media/library";
         fsType = "none";
@@ -35,6 +36,8 @@ _:
         enable = true;
         createMountPoints = true;
 
+        # Hermes writes as the atlas media group (169) so Aurral can manage the
+        # library and clean up slskd's completed downloads.
         exports = {
           "/srv/nfs" = {
             "100.64.0.0/10" = [
@@ -47,9 +50,12 @@ _:
 
           "/srv/nfs/media" = {
             "100.64.0.0/10" = [
-              "ro"
+              "rw"
               "nohide"
               "no_subtree_check"
+              "all_squash"
+              "anonuid=1000"
+              "anongid=169"
             ];
           };
 

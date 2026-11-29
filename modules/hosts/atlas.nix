@@ -6,7 +6,7 @@ in
   hosts.atlas = {
     system = "x86_64-linux";
 
-    module = { ... }: {
+    module = { config, lib, ... }: {
       imports = [
         modules.base
         modules.core
@@ -33,6 +33,70 @@ in
         authKeyFile = ../../secrets/tailscale-auth-bootstrap-key.age;
         ssh = true;
       };
+
+      # slskd runs alongside the media library; Aurral on hermes connects to
+      # its API over the tailnet and shares the same paths through NFS.
+      age.secrets.slskd-env = {
+        file = ../../secrets/slskd-env.age;
+        mode = "0400";
+      };
+
+      services.slskd = {
+        enable = true;
+        group = "media";
+        environmentFile = config.age.secrets.slskd-env.path;
+
+        settings = {
+          web = {
+            # Firewall keeps this on the tailnet; hermes is the only client.
+            ip_address = "0.0.0.0";
+            port = 5030;
+            https.disabled = true;
+
+            # Aurral connects without an API key over the tailnet.
+            authentication.disabled = true;
+          };
+
+          directories = {
+            downloads = "/media/downloads/slskd/complete";
+            incomplete = "/media/downloads/slskd/incomplete";
+          };
+
+          shares.directories = [ "/media/music" ];
+          remote_file_management = true;
+
+          soulseek.listen_port = 50300;
+        };
+      };
+
+      # Expose the library under /media on atlas too, so slskd reports the
+      # same paths that hermes sees through the NFS mount.
+      fileSystems."/media" = {
+        device = "/tank/media/library";
+        fsType = "none";
+        options = [
+          "bind"
+          "nofail"
+        ];
+        depends = [ "/tank/media" ];
+      };
+
+      systemd.services.slskd.unitConfig.RequiresMountsFor = [
+        "/tank/media"
+        "/media"
+      ];
+
+      # The upstream module builds a nested list for ReadOnlyPaths, which
+      # systemd cannot render.
+      systemd.services.slskd.serviceConfig.ReadOnlyPaths = lib.mkForce [
+        "/media/music"
+      ];
+
+      networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 5030 ];
+
+      environment.persistence.${config.olympia.persistencePath}.directories = [
+        "/var/lib/slskd"
+      ];
 
       olympia.admins.admin = {
         description = "Admin user";

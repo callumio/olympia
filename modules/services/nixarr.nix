@@ -258,6 +258,7 @@
           "lidarr.service"
           "qbittorrent.service"
           "bazarr.service"
+          "slskd.service"
         ];
         unitConfig.RequiresMountsFor = [ "/tank/media" ];
         serviceConfig = {
@@ -284,6 +285,11 @@
             /tank/media/qbittorrent/shelfmark; do
             ${pkgs.coreutils}/bin/install -d -o qbittorrent -g media -m 2775 "$dir"
           done
+
+          ${pkgs.coreutils}/bin/install -d -o slskd -g media -m 2775 \
+            /tank/media/library/downloads/slskd \
+            /tank/media/library/downloads/slskd/complete \
+            /tank/media/library/downloads/slskd/incomplete
         '';
       };
 
