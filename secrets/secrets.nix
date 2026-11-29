@@ -35,4 +35,8 @@ in
     heimdall
     admin
   ];
+  "vaultwarden-env.age".publicKeys = [
+    hermes
+    admin
+  ];
 }

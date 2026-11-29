@@ -47,6 +47,7 @@ in
           modules.caddy
           modules.jellyfin
           modules.seerr
+          modules.vaultwarden
         ];
 
         networking.hostId = "7d2a9c41";
@@ -198,6 +199,7 @@ in
         ];
 
         olympia.seerr.host = "request.cleslie.uk";
+        olympia.vaultwarden.host = "vaultwarden.cleslie.uk";
 
         olympia.admins.admin = {
           description = "Admin user";
