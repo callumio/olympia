@@ -14,9 +14,6 @@
       # qBittorrent's internal API lives on the VPN namespace bridge when
       # confinement is enabled, and on localhost otherwise.
       qbitHost = if config.nixarr.qbittorrent.vpn.enable then "192.168.15.1" else "127.0.0.1";
-
-      # Strongly prefer x265/HEVC releases without making them mandatory.
-      x265Score = 1000;
     in
     {
       imports = [
@@ -96,68 +93,28 @@
             sonarr.series = {
               base_url = "http://127.0.0.1:8989";
               api_key = "!env_var SONARR_API_KEY";
-              quality_definition = {
-                type = "series";
-                # Cap 1080p at 90 MB/min (~10.8 GB for a 2-hour film).
-                # Long or very grainy films legitimately need more bitrate.
-                qualities = [
-                  {
-                    name = "HDTV-1080p";
-                    preferred = 75;
-                    max = 90;
-                  }
-                  {
-                    name = "WEBRip-1080p";
-                    preferred = 75;
-                    max = 90;
-                  }
-                  {
-                    name = "WEBDL-1080p";
-                    preferred = 75;
-                    max = 90;
-                  }
-                  {
-                    name = "Bluray-1080p";
-                    preferred = 75;
-                    max = 90;
-                  }
-                ];
-              };
 
-              # Qualities below 1080p are omitted, which disables them.
+              # Use TRaSH's recommended file sizes for series.
+              quality_definition.type = "series";
+
               quality_profiles = [
                 {
-                  name = "HD-1080p";
-                  quality_sort = "top";
-                  min_format_score = 0;
-                  upgrade = {
-                    allowed = true;
-                    until_quality = "Bluray-1080p";
-                    until_score = x265Score;
-                  };
-                  qualities = [
-                    { name = "Bluray-1080p"; }
-                    {
-                      name = "WEB 1080p";
-                      qualities = [
-                        "WEBRip-1080p"
-                        "WEBDL-1080p"
-                      ];
-                    }
-                    { name = "HDTV-1080p"; }
-                  ];
+                  # TRaSH "WEB-1080p".
+                  trash_id = "72dae194fc92bf828f32cde7744e51a1";
+                  reset_unmatched_scores.enabled = true;
                 }
               ];
 
-              custom_formats = [
+              # The Golden Rule: 1080p should be x264, but x265 is acceptable
+              # when it carries HDR/DV.
+              custom_format_groups.add = [
                 {
-                  # TRaSH "x265 (HD)" custom format.
-                  trash_ids = [ "47435ece6b99a0b477caf360e79ba0bb" ];
-                  assign_scores_to = [
-                    {
-                      name = "HD-1080p";
-                      score = x265Score;
-                    }
+                  trash_id = "158188097a58d7687dee647e04af0da3"; # [Optional] Golden Rule HD
+                  exclude = [
+                    "47435ece6b99a0b477caf360e79ba0bb" # x265 (HD)
+                  ];
+                  select = [
+                    "9b64dff695c2115facf1b6ea59c9bd07" # x265 (no HDR/DV)
                   ];
                 }
               ];
@@ -166,68 +123,35 @@
             radarr.movies = {
               base_url = "http://127.0.0.1:7878";
               api_key = "!env_var RADARR_API_KEY";
-              quality_definition = {
-                type = "movie";
-                # Cap 1080p at 90 MB/min (~10.8 GB for a 2-hour film).
-                # Long or very grainy films legitimately need more bitrate.
-                qualities = [
-                  {
-                    name = "HDTV-1080p";
-                    preferred = 75;
-                    max = 90;
-                  }
-                  {
-                    name = "WEBRip-1080p";
-                    preferred = 75;
-                    max = 90;
-                  }
-                  {
-                    name = "WEBDL-1080p";
-                    preferred = 75;
-                    max = 90;
-                  }
-                  {
-                    name = "Bluray-1080p";
-                    preferred = 75;
-                    max = 90;
-                  }
-                ];
-              };
 
-              # Qualities below 1080p are omitted, which disables them.
+              # Use TRaSH's recommended file sizes for movies.
+              quality_definition.type = "movie";
+
               quality_profiles = [
                 {
-                  name = "HD-1080p";
-                  quality_sort = "top";
-                  min_format_score = 0;
-                  upgrade = {
-                    allowed = true;
-                    until_quality = "Bluray-1080p";
-                    until_score = x265Score;
-                  };
-                  qualities = [
-                    { name = "Bluray-1080p"; }
-                    {
-                      name = "WEB 1080p";
-                      qualities = [
-                        "WEBRip-1080p"
-                        "WEBDL-1080p"
-                      ];
-                    }
-                    { name = "HDTV-1080p"; }
-                  ];
+                  # TRaSH "Remux + WEB 1080p".
+                  trash_id = "9ca12ea80aa55ef916e3751f4b874151";
+                  reset_unmatched_scores.enabled = true;
+                }
+                {
+                  # TRaSH "Remux + WEB 2160p".
+                  trash_id = "fd161a61e3ab826d3a22d53f935696dd";
+                  reset_unmatched_scores.enabled = true;
                 }
               ];
 
-              custom_formats = [
+              # The Golden Rule for the 1080p profile: 1080p should be x264,
+              # but x265 is acceptable when it carries HDR/DV. The 2160p
+              # profile inherits the UHD Golden Rule (x265 (no HDR/DV)) and
+              # the other recommended groups from the guide.
+              custom_format_groups.add = [
                 {
-                  # TRaSH "x265 (HD)" custom format.
-                  trash_ids = [ "dc98083864ea246d05a42df0d05f81cc" ];
-                  assign_scores_to = [
-                    {
-                      name = "HD-1080p";
-                      score = x265Score;
-                    }
+                  trash_id = "f8bf8eab4617f12dfdbd16303d8da245"; # [Optional] Golden Rule HD
+                  exclude = [
+                    "dc98083864ea246d05a42df0d05f81cc" # x265 (HD)
+                  ];
+                  select = [
+                    "839bea857ed2c0a8e084f3cbdbd65ecb" # x265 (no HDR/DV)
                   ];
                 }
               ];
