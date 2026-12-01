@@ -93,6 +93,11 @@ in
             options = [
               "rw"
               "hard"
+              "rsize=1048576"
+              "wsize=1048576"
+              "actimeo=60"
+              "nconnect=4"
+              "nodiratime"
             ];
           };
 
