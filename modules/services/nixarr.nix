@@ -1,9 +1,4 @@
-{
-  inputs,
-  ...
-}:
-
-{
+{ inputs, ... }: {
   flake.modules.nixos.nixarr =
     {
       config,
@@ -83,6 +78,7 @@
           enable = true;
           qui.enable = true;
           vpn.enable = true;
+          peerPort = 34114;
           # No forwarded peer port from the VPN provider. qBittorrent will
           # still download/seed outbound, but it will not be connectable.
         };
