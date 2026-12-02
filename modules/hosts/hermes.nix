@@ -116,7 +116,7 @@ in
         };
 
         services.jellyfin = {
-          forceEncodingConfig = true;
+          forceEncodingConfig = false; # false until enableVppToneMapping = true; support in nixos
 
           hardwareAcceleration = {
             enable = true;
@@ -126,12 +126,21 @@ in
 
           transcoding = {
             enableHardwareEncoding = true;
+            deleteSegments = true;
+            enableIntelLowPowerEncoding = true;
+            throttleTranscoding = true;
+            enableToneMapping = true;
             hardwareDecodingCodecs = {
+              av1 = true;
+              vc1 = true;
+              vp8 = true;
+              vp9 = true;
               h264 = true;
               hevc = true;
+              mpeg2 = true;
               hevc10bit = true;
-              vp9 = true;
-              av1 = true;
+              hevcRExt10bit = true;
+              hevcRExt12bit = true;
             };
             hardwareEncodingCodecs.hevc = true;
           };
