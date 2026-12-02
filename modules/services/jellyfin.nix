@@ -17,12 +17,9 @@ _:
           # binds 0.0.0.0, so the firewall keeps 8096 off the LAN and WAN.
           networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 8096 ];
 
-          # The library is an NFS automount on hermes. Start after the tailnet
-          # is up so the first library scan does not race the mount.
-          systemd.services.jellyfin = {
-            after = [ "tailscaled-autoconnect.service" ];
-            wants = [ "tailscaled-autoconnect.service" ];
-          };
+          # The library is an NFS automount on hermes. Make sure Jellyfin waits
+          # for the mount so the first library scan does not race it.
+          systemd.services.jellyfin.unitConfig.RequiresMountsFor = [ "/media" ];
         }
         (lib.optionalAttrs (options.environment ? persistence) {
           environment.persistence.${config.olympia.persistencePath}.directories = [

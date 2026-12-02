@@ -3,14 +3,15 @@ let
   modules = config.flake.modules.nixos;
 
   # NFSv4 paths are relative to the server's fsid=0 root (/srv/nfs on atlas),
-  # so the client mounts :/media and :/photos, not the server-side paths.
+  # so the client mounts :/media, not the server-side path. Atlas' LAN address
+  # is 192.168.4.44.
   nfsMount =
     {
       share,
       options,
     }:
     {
-      device = "atlas.net.cleslie.uk:${share}";
+      device = "192.168.4.44:${share}";
       fsType = "nfs4";
       options = [
         "_netdev"
@@ -20,7 +21,6 @@ let
         "nodev"
         "noexec"
         "x-systemd.automount"
-        "x-systemd.requires=tailscaled-autoconnect.service"
       ]
       ++ options;
     };
@@ -87,27 +87,17 @@ in
         # atlas exports /media read-write. Aurral runs on hermes and needs to
         # write its music library and remove imported slskd downloads, so this
         # uses a hard mount rather than the previous read-only soft mount.
-        fileSystems = {
-          "/media" = nfsMount {
-            share = "/media";
-            options = [
-              "rw"
-              "hard"
-              "rsize=1048576"
-              "wsize=1048576"
-              "actimeo=60"
-              "nconnect=4"
-              "nodiratime"
-            ];
-          };
-
-          "/photos" = nfsMount {
-            share = "/photos";
-            options = [
-              "rw"
-              "hard"
-            ];
-          };
+        fileSystems."/media" = nfsMount {
+          share = "/media";
+          options = [
+            "rw"
+            "hard"
+            "rsize=1048576"
+            "wsize=1048576"
+            "actimeo=60"
+            "nconnect=4"
+            "nodiratime"
+          ];
         };
 
         # N100 (Alder Lake-N) iGPU. QSV needs the iHD driver, oneVPL and the
