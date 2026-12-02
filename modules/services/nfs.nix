@@ -64,9 +64,10 @@ _:
     networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 2049 ];
 
     # The host uses the iptables firewall backend, where the nftables-only
-    # extraInputRules option is ignored.
+    # extraInputRules option is ignored. Use iptables rather than ip46tables
+    # because the rule is IPv4-only.
     networking.firewall.extraCommands = ''
-      ip46tables -A nixos-fw -s 192.168.4.0/24 -p tcp --dport 2049 -j nixos-fw-accept
+      iptables -w -A nixos-fw -s 192.168.4.0/24 -p tcp --dport 2049 -j nixos-fw-accept
     '';
   };
 }
