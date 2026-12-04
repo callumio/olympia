@@ -166,8 +166,8 @@ in
           enable = true;
 
           environment = {
-            DOWNLOAD_FOLDER = "/media/music";
-            FILE_BROWSE_ROOTS = "/media/music,/media/downloads/slskd/complete";
+            LIBRARY_FOLDER = "/media/music";
+            FILE_BROWSE_ROOTS = "/media/music";
             TRUST_PROXY = "true";
           };
 

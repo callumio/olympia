@@ -92,6 +92,11 @@ in
         "/media/music"
       ];
 
+      # slskd's default umask creates 0755 album folders, so the media group
+      # cannot delete imported files over NFS. Make new files group-writable;
+      # hermes is squashed to gid 169 by the export.
+      systemd.services.slskd.serviceConfig.UMask = "0002";
+
       networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 5030 ];
 
       environment.persistence.${config.olympia.persistencePath}.directories = [
