@@ -58,21 +58,21 @@ in
           };
 
           directories = {
-            downloads = "/media/downloads/slskd/complete";
-            incomplete = "/media/downloads/slskd/incomplete";
+            downloads = "/media/slskd/downloading";
+            incomplete = "/media/slskd/incomplete";
           };
 
-          shares.directories = [ "/media/music" ];
+          shares.directories = [ "/media/library/music" ];
           remote_file_management = true;
 
           soulseek.listen_port = 50300;
         };
       };
 
-      # Expose the library under /media on atlas too, so slskd reports the
+      # Expose /tank/media under /media on atlas too, so slskd reports the
       # same paths that hermes sees through the NFS mount.
       fileSystems."/media" = {
-        device = "/tank/media/library";
+        device = "/tank/media";
         fsType = "none";
         options = [
           "bind"
@@ -89,7 +89,7 @@ in
       # The upstream module builds a nested list for ReadOnlyPaths, which
       # systemd cannot render.
       systemd.services.slskd.serviceConfig.ReadOnlyPaths = lib.mkForce [
-        "/media/music"
+        "/media/library/music"
       ];
 
       # slskd's default umask creates 0755 album folders, so the media group

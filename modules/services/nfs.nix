@@ -4,11 +4,12 @@ _:
   flake.modules.nixos.nfs = _: {
     # NFSv4 pseudo-root. The client sees /media; the bind mount keeps the
     # public export tree separate from /tank/backup.
-    # /media is the library. qBittorrent's download area stays local to
-    # atlas, while slskd downloads live under /media/downloads for Aurral on
-    # hermes.
+    # /media is the tank/media root, so /media/library holds the library and
+    # /media/slskd holds slskd's downloads for Aurral on hermes. qBittorrent's
+    # download area is also under /media, but hermes only accesses it when
+    # explicitly configured.
     fileSystems."/srv/nfs/media" = {
-      device = "/tank/media/library";
+      device = "/tank/media";
       fsType = "none";
       options = [
         "bind"
@@ -22,8 +23,8 @@ _:
       createMountPoints = true;
 
       # Hermes writes as the atlas media group (169) so Aurral can manage the
-      # library and clean up slskd's completed downloads. Exposed both on the
-      # tailnet and over the LAN, where atlas is 192.168.4.44.
+      # library and clean up slskd's downloads. Exposed both on the tailnet
+      # and over the LAN, where atlas is 192.168.4.44.
       exports = {
         "/srv/nfs" = {
           "100.64.0.0/10" = [

@@ -190,8 +190,7 @@
             /tank/media \
             /tank/media/library \
             /tank/media/library/shows \
-            /tank/media/library/movies \
-            /tank/media/library/downloads
+            /tank/media/library/movies
           ${pkgs.coreutils}/bin/install -d -o root -g media -m 0775 \
             /tank/media/library/music
 
@@ -208,18 +207,18 @@
           done
 
           ${pkgs.coreutils}/bin/install -d -o slskd -g media -m 2775 \
-            /tank/media/library/downloads/slskd \
-            /tank/media/library/downloads/slskd/complete \
-            /tank/media/library/downloads/slskd/incomplete
+            /tank/media/slskd \
+            /tank/media/slskd/downloading \
+            /tank/media/slskd/incomplete
 
           # slskd previously created 0755 folders, which left the media group
           # unable to delete imported downloads over NFS. Repair existing
           # entries; new ones use slskd's 0002 umask.
-          ${pkgs.findutils}/bin/find /tank/media/library/downloads/slskd \
+          ${pkgs.findutils}/bin/find /tank/media/slskd \
             -exec chgrp media {} +
-          ${pkgs.findutils}/bin/find /tank/media/library/downloads/slskd \
+          ${pkgs.findutils}/bin/find /tank/media/slskd \
             -type d -exec chmod g+rwxs {} +
-          ${pkgs.findutils}/bin/find /tank/media/library/downloads/slskd \
+          ${pkgs.findutils}/bin/find /tank/media/slskd \
             -type f -exec chmod g+rw {} +
         '';
       };

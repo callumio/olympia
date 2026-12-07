@@ -84,9 +84,10 @@ in
           ];
         };
 
-        # atlas exports /media read-write. Aurral runs on hermes and needs to
-        # write its music library and remove imported slskd downloads, so this
-        # uses a hard mount rather than the previous read-only soft mount.
+        # atlas exports /tank/media at /media read-write. Aurral runs on
+        # hermes and needs to write its music library and remove imported
+        # slskd downloads, so this uses a hard mount rather than the previous
+        # read-only soft mount.
         fileSystems."/media" = nfsMount {
           share = "/media";
           options = [
@@ -160,18 +161,18 @@ in
           "render"
         ];
 
-        # Aurral writes its library straight into atlas' /media/music. slskd
-        # stays on atlas and is reached over the tailnet.
+        # Aurral writes its library straight into atlas' /media/library/music.
+        # slskd stays on atlas and is reached over the tailnet.
         services.aurral = {
           enable = true;
 
           environment = {
-            LIBRARY_FOLDER = "/media/music";
-            FILE_BROWSE_ROOTS = "/media/music";
+            LIBRARY_FOLDER = "/media/library/music";
+            FILE_BROWSE_ROOTS = "/media/library/music";
             TRUST_PROXY = "true";
           };
 
-          directories = [ "/media/downloads/slskd/complete" ];
+          directories = [ "/media/slskd/downloading" ];
         };
 
         # The library is managed by atlas; do not try to chown the NFS mount
