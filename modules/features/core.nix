@@ -21,6 +21,9 @@
     environment.systemPackages = with pkgs; [
       vim
       git
+      ncdu
+      htop
+      ripgrep
     ];
 
     users.mutableUsers = lib.mkDefault false;
