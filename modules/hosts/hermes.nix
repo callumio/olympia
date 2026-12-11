@@ -161,6 +161,20 @@ in
           "render"
         ];
 
+        services.music-assistant = {
+           enable = true;
+           providers = [ "squeezelite" "opensubsonic" ];
+           openFirewall = true;
+        };
+        networking.firewall = {
+          allowedTCPPorts = [
+            8095        # web UI
+            3483        # slimproto
+            9000 9090   # LMS JSON-RPC / CLI emulation, used by Squeezebox controllers
+          ];
+          allowedUDPPorts = [ 3483 ];  # slimproto discovery
+        };
+
         # Aurral writes its library straight into atlas' /media/library/music.
         # slskd stays on atlas and is reached over the tailnet.
         services.aurral = {
