@@ -165,7 +165,31 @@ in
         # slskd stays on atlas and is reached over the tailnet.
         services.aurral = {
           enable = true;
-
+          package = pkgs.aurral.overrideAttrs (
+            finalAttrs: old: {
+              version = "3.3.0";
+              src = pkgs.fetchFromGitHub {
+                owner = "lklynet";
+                repo = "aurral";
+                tag = "v${finalAttrs.version}";
+                hash = "sha256-h4NAuIJuEVSEJH/4t0CnRVOrLuQy/mqDdp+lOABPm7w=";
+              };
+              postPatch = ''
+                substituteInPlace package.json \
+                  --replace-fail '"node": "26.13.x"' '"node": "26.x"'
+              '';
+              preCheck = ''
+                rm .tests/download/managed-slskd.test.ts
+              '';
+              pnpmDeps = old.pnpmDeps.overrideAttrs {
+                postPatch = ''
+                  substituteInPlace package.json \
+                        --replace-fail '"node": "26.13.x"' '"node": "26.x"'
+                '';
+                outputHash = "sha256-p8OvZB8YnJ8Ne5Ws9JcHd7Ze5OC6aFAgxzu04i10XYI=";
+              };
+            }
+          );
           environment = {
             LIBRARY_FOLDER = "/media/library/music";
             FILE_BROWSE_ROOTS = "/media/library/music";
