@@ -59,8 +59,6 @@
           ];
         };
 
-        lidarr.enable = true;
-
         prowlarr = {
           enable = true;
           settings-sync.enable-nixarr-apps = true;
@@ -159,7 +157,6 @@
       # Nixarr's settings-sync uses the local APIs without authentication.
       services.sonarr.settings.auth.required = "DisabledForLocalAddresses";
       services.radarr.settings.auth.required = "DisabledForLocalAddresses";
-      services.lidarr.settings.auth.required = "DisabledForLocalAddresses";
       services.prowlarr.settings.auth.required = "DisabledForLocalAddresses";
 
       systemd.tmpfiles.rules = [
@@ -175,7 +172,6 @@
         before = [
           "sonarr.service"
           "radarr.service"
-          "lidarr.service"
           "qbittorrent.service"
           "bazarr.service"
           "slskd.service"
@@ -199,7 +195,6 @@
             /tank/media/qbittorrent/.incomplete \
             /tank/media/qbittorrent/.watch \
             /tank/media/qbittorrent/manual \
-            /tank/media/qbittorrent/lidarr \
             /tank/media/qbittorrent/radarr \
             /tank/media/qbittorrent/sonarr \
             /tank/media/qbittorrent/shelfmark; do
@@ -240,7 +235,6 @@
       networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
         8989 # Sonarr
         7878 # Radarr
-        8686 # Lidarr
         9696 # Prowlarr
         6767 # Bazarr
         5252 # qui
