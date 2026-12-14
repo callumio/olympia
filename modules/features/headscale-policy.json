@@ -29,6 +29,13 @@
       "dst": ["tag:server:7878,8989,8096"]
     },
 
+    // Media management UIs proxied by Caddy on heimdall
+    {
+      "action": "accept",
+      "src": ["tag:server"],
+      "dst": ["tag:server:6767,5252,7878,8989,9696,5030"]
+    },
+
     // Aurral on hermes reaches slskd on atlas
     {
       "action": "accept",

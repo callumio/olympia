@@ -2,6 +2,7 @@
   flake.modules.nixos.nixarr =
     {
       config,
+      lib,
       pkgs,
       ...
     }:
@@ -9,6 +10,33 @@
       # qBittorrent's internal API lives on the VPN namespace bridge when
       # confinement is enabled, and on localhost otherwise.
       qbitHost = if config.nixarr.qbittorrent.vpn.enable then "192.168.15.1" else "127.0.0.1";
+
+      # Bazarr's base URL is only editable through its persisted config file.
+      # Keep it in sync with the subpath Caddy exposes on heimdall.
+      bazarrBaseUrlScript = pkgs.writeText "set-bazarr-base-url.py" ''
+        import os
+        import sys
+        import yaml
+
+        path, base_url = sys.argv[1], sys.argv[2]
+        data = {}
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                data = yaml.safe_load(f) or {}
+
+        general = data.get("general")
+        if not isinstance(general, dict):
+            general = {}
+            data["general"] = general
+
+        if general.get("base_url") != base_url:
+            general["base_url"] = base_url
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                yaml.safe_dump(data, f, sort_keys=False)
+      '';
+
+      bazarrPython = pkgs.python3.withPackages (ps: [ ps.pyyaml ]);
     in
     {
       imports = [
@@ -67,8 +95,14 @@
         bazarr = {
           enable = true;
           settings-sync = {
-            sonarr.enable = true;
-            radarr.enable = true;
+            sonarr = {
+              enable = true;
+              config.base_url = "/sonarr";
+            };
+            radarr = {
+              enable = true;
+              config.base_url = "/radarr";
+            };
           };
         };
 
@@ -85,7 +119,7 @@
           enable = true;
           configuration = {
             sonarr.series = {
-              base_url = "http://127.0.0.1:8989";
+              base_url = "http://127.0.0.1:8989/sonarr";
               api_key = "!env_var SONARR_API_KEY";
 
               # Use TRaSH's recommended file sizes for series.
@@ -115,7 +149,7 @@
             };
 
             radarr.movies = {
-              base_url = "http://127.0.0.1:7878";
+              base_url = "http://127.0.0.1:7878/radarr";
               api_key = "!env_var RADARR_API_KEY";
 
               # Use TRaSH's recommended file sizes for movies.
@@ -158,6 +192,23 @@
       services.sonarr.settings.auth.required = "DisabledForLocalAddresses";
       services.radarr.settings.auth.required = "DisabledForLocalAddresses";
       services.prowlarr.settings.auth.required = "DisabledForLocalAddresses";
+
+      # Serve every *arr UI under its own path so Caddy on heimdall can
+      # reverse proxy media.cleslie.uk/<name> without rewriting responses.
+      services.sonarr.settings.server.urlBase = "/sonarr";
+      services.radarr.settings.server.urlBase = "/radarr";
+      services.prowlarr.settings.server.urlBase = "/prowlarr";
+
+      # Bazarr only reads its base URL from config.yaml.
+      systemd.services.bazarr.preStart = ''
+        ${bazarrPython}/bin/python ${bazarrBaseUrlScript} \
+          ${config.nixarr.bazarr.stateDir}/config/config.yaml /bazarr
+      '';
+
+      # qui supports a configurable base URL; keep it under /qui/.
+      systemd.services.qui.environment = lib.mkIf config.nixarr.qbittorrent.qui.enable {
+        QUI__BASE_URL = "/qui/";
+      };
 
       systemd.tmpfiles.rules = [
         "d /persist/nixarr 0755 root root - -"

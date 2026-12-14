@@ -9,9 +9,34 @@ in
     module =
       {
         config,
+        lib,
         pkgs,
         ...
       }:
+      let
+        mediaApps = {
+          sonarr = 8989;
+          radarr = 7878;
+          prowlarr = 9696;
+          bazarr = 6767;
+          qui = 5252;
+          slskd = 5030;
+        };
+
+        mediaRoutes = lib.concatStringsSep "\n" (
+          lib.mapAttrsToList (name: port: ''
+            @${name} path /${name} /${name}/*
+            handle @${name} {
+              reverse_proxy atlas.net.cleslie.uk:${toString port} {
+                header_up -Authorization
+                transport http {
+                  resolvers 100.100.100.100
+                }
+              }
+            }
+          '') mediaApps
+        );
+      in
       {
         imports = [
           modules.base
@@ -20,6 +45,7 @@ in
           modules.oracle-ampere
           modules.headscale
           modules.tailscale
+          modules.caddy
           modules.homepage
           modules.zeroclaw
           modules.zfs
@@ -58,6 +84,28 @@ in
           host = "homepage.cleslie.uk";
           title = "Olympia";
         };
+
+        age.secrets.media-basic-auth = {
+          file = ../../secrets/media-basic-auth.age;
+          mode = "0400";
+        };
+
+        services.caddy.environmentFile = config.age.secrets.media-basic-auth.path;
+
+        # The media management UIs live on atlas' tailnet address. Heimdall is
+        # their only public entry point, protected by basic auth, while APIs
+        # continue to use the tailnet ports directly.
+        services.caddy.virtualHosts."media.cleslie.uk".extraConfig = ''
+          basic_auth {
+            admin {$MEDIA_BASIC_AUTH_HASH}
+          }
+
+          ${mediaRoutes}
+
+          handle {
+            respond "Not found" 404
+          }
+        '';
 
         olympia.zeroclaw = {
           enable = true;

@@ -17,6 +17,10 @@ in
     hermes
     admin
   ];
+  "media-basic-auth.age".publicKeys = [
+    heimdall
+    admin
+  ];
   "tailscale-auth-bootstrap-key.age".publicKeys = [
     atlas
     heimdall

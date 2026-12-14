@@ -51,6 +51,7 @@ in
             # Firewall keeps this on the tailnet; hermes is the only client.
             ip_address = "0.0.0.0";
             port = 5030;
+            url_base = "/slskd";
             https.disabled = true;
 
             # Aurral connects without an API key over the tailnet.
