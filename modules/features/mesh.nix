@@ -25,6 +25,7 @@
         "sonarr"
         "prowlarr"
         "slskd"
+        "seerr"
         "slimserver"
       ];
 

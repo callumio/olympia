@@ -14,7 +14,7 @@ in
       }:
       let
         mediaServices = lib.filterAttrs (
-          _: svc: svc.host != null && svc.upstreamHost != null
+          _: svc: svc.host != null && svc.path != "" && svc.upstreamHost != null
         ) config.olympia.services;
 
         mediaHosts = lib.unique (map (svc: svc.host) (lib.attrValues mediaServices));
@@ -27,9 +27,6 @@ in
               handle @${name} {
                 reverse_proxy ${svc.upstreamHost}.${config.olympia.mesh.baseDomain}:${toString svc.port} {
                   header_up -Authorization
-                  transport http {
-                    resolvers 100.100.100.100
-                  }
                 }
               }
             '') (lib.filterAttrs (_: svc: svc.host == host) mediaServices)
@@ -60,7 +57,6 @@ in
 
         olympia.tailscale = {
           authKeyFile = ../../secrets/tailscale-auth-bootstrap-key.age;
-          acceptDns = false;
           ssh = true;
         };
 
@@ -68,6 +64,13 @@ in
           enable = true;
           title = "Olympia";
         };
+
+        age.secrets.homepage-env = {
+          file = ../../secrets/homepage-env.age;
+          mode = "0400";
+        };
+
+        olympia.homepage.environmentFiles = [ config.age.secrets.homepage-env.path ];
 
         age.secrets.media-basic-auth = {
           file = ../../secrets/media-basic-auth.age;

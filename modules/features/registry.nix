@@ -59,8 +59,9 @@ _: {
             type = lib.types.nullOr lib.types.str;
             default = null;
             description = ''
-              NixOS host that serves the service over the tailnet behind a shared
-              Caddy host and path. Null when the service is served locally.
+              NixOS host that serves the service over the tailnet. Used to build
+              internal Caddy routes for shared public hosts and Homepage widget
+              URLs. Null when the service is local to the dashboard host.
             '';
           };
 
@@ -68,6 +69,16 @@ _: {
             type = lib.types.bool;
             default = true;
             description = "Whether the service is listed on the Homepage dashboard.";
+          };
+
+          widget = lib.mkOption {
+            type = lib.types.nullOr (lib.types.attrsOf lib.types.anything);
+            default = null;
+            description = ''
+              Optional Homepage service widget configuration. The widget URL is
+              derived from host/path/port/upstreamHost; use
+              {{HOMEPAGE_VAR_*}} placeholders for secrets.
+            '';
           };
         };
       };
@@ -90,6 +101,7 @@ _: {
           group = "Media";
           host = publicHost "music";
           port = ports.aurral;
+          upstreamHost = "hermes";
         };
 
         jellyfin = {
@@ -99,6 +111,15 @@ _: {
           group = "Media";
           host = publicHost "watch";
           port = ports.jellyfin;
+          upstreamHost = "hermes";
+          widget = {
+            type = "jellyfin";
+            version = 2;
+            key = "{{HOMEPAGE_VAR_JELLYFIN_API_KEY}}";
+            enableBlocks = true;
+            enableNowPlaying = true;
+            enableUser = true;
+          };
         };
 
         seerr = {
@@ -108,6 +129,19 @@ _: {
           group = "Media";
           host = publicHost "request";
           port = ports.seerr;
+          upstreamHost = "hermes";
+          widget = {
+            type = "seerr";
+            key = "{{HOMEPAGE_VAR_SEERR_API_KEY}}";
+            fields = [
+              "pending"
+              "approved"
+              "available"
+              "completed"
+              "processing"
+              "issues"
+            ];
+          };
         };
 
         vaultwarden = {
@@ -117,6 +151,7 @@ _: {
           group = "Services";
           host = publicHost "vaultwarden";
           port = ports.vaultwarden;
+          upstreamHost = "hermes";
         };
 
         sonarr = {
@@ -128,6 +163,11 @@ _: {
           path = "/sonarr";
           port = ports.sonarr;
           upstreamHost = "atlas";
+          widget = {
+            type = "sonarr";
+            key = "{{HOMEPAGE_VAR_SONARR_API_KEY}}";
+            enableQueue = true;
+          };
         };
 
         radarr = {
@@ -139,6 +179,11 @@ _: {
           path = "/radarr";
           port = ports.radarr;
           upstreamHost = "atlas";
+          widget = {
+            type = "radarr";
+            key = "{{HOMEPAGE_VAR_RADARR_API_KEY}}";
+            enableQueue = true;
+          };
         };
 
         prowlarr = {
@@ -150,6 +195,10 @@ _: {
           path = "/prowlarr";
           port = ports.prowlarr;
           upstreamHost = "atlas";
+          widget = {
+            type = "prowlarr";
+            key = "{{HOMEPAGE_VAR_PROWLARR_API_KEY}}";
+          };
         };
 
         bazarr = {
@@ -161,6 +210,10 @@ _: {
           path = "/bazarr";
           port = ports.bazarr;
           upstreamHost = "atlas";
+          widget = {
+            type = "bazarr";
+            key = "{{HOMEPAGE_VAR_BAZARR_API_KEY}}";
+          };
         };
 
         qui = {
@@ -172,6 +225,16 @@ _: {
           path = "/qui";
           port = ports.qui;
           upstreamHost = "atlas";
+          widget = {
+            type = "qui";
+            key = "{{HOMEPAGE_VAR_QUI_API_KEY}}";
+            fields = [
+              "leech"
+              "download"
+              "seed"
+              "upload"
+            ];
+          };
         };
 
         slskd = {
@@ -183,6 +246,16 @@ _: {
           path = "/slskd";
           port = ports.slskd;
           upstreamHost = "atlas";
+          widget = {
+            type = "slskd";
+            key = "{{HOMEPAGE_VAR_SLSKD_API_KEY}}";
+            fields = [
+              "slskStatus"
+              "downloads"
+              "uploads"
+              "sharedFiles"
+            ];
+          };
         };
 
         headscale = {
@@ -239,10 +312,19 @@ _: {
           }
           {
             assertion = lib.all (
-              service:
-              service.upstreamHost == null || (service.host != null && service.path != "" && service.port != null)
+              service: service.upstreamHost == null || (service.host != null && service.port != null)
             ) services;
-            message = "olympia.services: entries with upstreamHost require host, path, and port.";
+            message = "olympia.services: entries with upstreamHost require host and port.";
+          }
+          {
+            assertion = lib.all (service: service.path == "" || service.upstreamHost != null) services;
+            message = "olympia.services: entries with a shared path require upstreamHost.";
+          }
+          {
+            assertion = lib.all (
+              service: service.widget == null || (service.host != null && service.port != null)
+            ) services;
+            message = "olympia.services: entries with a Homepage widget require host and port.";
           }
         ];
       };

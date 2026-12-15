@@ -276,6 +276,26 @@ olympia.homepage.entries.vaultwarden = {
 attribute is passed through as raw Homepage service settings. The `group`
 attribute can change the default group.
 
+Service widgets are also declared in the registry entry under `widget`. The
+widget `url` is derived automatically from `upstreamHost`, `port`, and `path`
+(over the tailnet when `upstreamHost` is set). Keep API keys out of Nix by
+referencing `{{HOMEPAGE_VAR_<NAME>}}` placeholders and supplying the matching
+environment file through `olympia.homepage.environmentFiles`:
+
+```nix
+# Registry entry
+sonarr.widget = {
+  type = "sonarr";
+  key = "{{HOMEPAGE_VAR_SONARR_API_KEY}}";
+};
+
+# Host module
+olympia.homepage.environmentFiles = [ config.age.secrets.homepage-env.path ];
+```
+
+The environment file should contain entries such as
+`HOMEPAGE_VAR_SONARR_API_KEY=...`.
+
 You can also add an entry that is not in the registry by using an arbitrary
 key and setting `href`:
 

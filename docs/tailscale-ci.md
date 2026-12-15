@@ -68,7 +68,6 @@ that do not prompt in CI. `modules/hosts/heimdall.nix` is the reference:
 ```nix
 olympia.tailscale = {
   authKeyFile = ../../secrets/tailscale-auth-bootstrap-key.age;
-  acceptDns = false;
   ssh = true;
 };
 

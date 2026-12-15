@@ -39,4 +39,8 @@ in
     hermes
     admin
   ];
+  "homepage-env.age".publicKeys = [
+    heimdall
+    admin
+  ];
 }

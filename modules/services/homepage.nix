@@ -107,6 +107,22 @@ _:
               service.icon
             else
               null;
+          registrySettings =
+            if service != null && service.widget != null then
+              let
+                widgetUrl =
+                  if service.upstreamHost != null then
+                    "http://${service.upstreamHost}.${config.olympia.mesh.baseDomain}:${toString service.port}${service.path}"
+                  else
+                    "https://${service.host}${service.path}";
+              in
+              {
+                widget = service.widget // {
+                  url = widgetUrl;
+                };
+              }
+            else
+              { };
         in
         if !enabled then
           null
@@ -120,7 +136,7 @@ _:
               // lib.optionalAttrs (icon != null) {
                 inherit icon;
               }
-              // (entry.settings or { });
+              // lib.recursiveUpdate registrySettings (entry.settings or { });
             };
           };
 
@@ -163,6 +179,15 @@ _:
             may use an arbitrary key with an explicit href.
           '';
         };
+
+        environmentFiles = lib.mkOption {
+          type = lib.types.listOf lib.types.path;
+          default = [ ];
+          description = ''
+            Environment files passed to Homepage. Use this for widget secrets
+            referenced as {env}`HOMEPAGE_VAR_*` from the service registry.
+          '';
+        };
       };
 
       config = lib.mkMerge [
@@ -173,6 +198,8 @@ _:
 
           services.homepage-dashboard = {
             enable = true;
+
+            inherit (cfg) environmentFiles;
 
             allowedHosts = lib.mkDefault "${cfg.host},localhost:${toString config.services.homepage-dashboard.listenPort},127.0.0.1:${toString config.services.homepage-dashboard.listenPort}";
 
