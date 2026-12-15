@@ -102,7 +102,7 @@ MagicDNS name so the connection lands on the tailnet address, not a public IP.
 ## CI workflow
 
 The workflow lives in `.github/workflows/deploy.yml` and runs on pushes to
-`main`. It has two jobs:
+`main`. It has three jobs:
 
 1. **Plan** evaluates `nixosConfigurations.<host>.config.system.build.toplevel`
    for every deployable host at `HEAD` and at `HEAD~1`. Hosts whose derivation
@@ -111,9 +111,13 @@ The workflow lives in `.github/workflows/deploy.yml` and runs on pushes to
    can also override the plan: `[deploy-skip]` skips every deploy, and
    `[deploy-all]` deploys every host regardless of what changed (a skip wins if
    both appear).
-2. **Deploy** runs one matrix job per changed host. Each job mints its own
-   `tag:ci` key from hetm, joins the tailnet, and runs
-   `nix run .#deploy -- --remote-build .#<host>`.
+2. **Build deploy-rs** builds `.#deploy-rs` once per run. Its Nix store is
+   cached with `nix-community/cache-nix-action`, keyed on the deploy-rs flake
+   inputs, so matrix deploy jobs reuse the compiled binary instead of building
+   it from source again.
+3. **Deploy** runs one matrix job per changed host. Each job restores the
+   deploy-rs build cache, mints its own `tag:ci` key from hetm, joins the
+   tailnet, and runs `nix run .#deploy -- --remote-build .#<host>`.
 
 `remoteBuild = true` is set in `modules/infrastructure/deploy.nix`, so CI only
 evaluates the flake and orchestrates the deployment. The target host builds

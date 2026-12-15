@@ -117,9 +117,31 @@ jobs:
           echo "hetm_audience=$hetm_audience" >> "$GITHUB_OUTPUT"
           echo "headscale_host=$headscale_host" >> "$GITHUB_OUTPUT"
 
+  build-deploy:
+    name: Build deploy-rs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Cache deploy-rs build
+        uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: deploy-rs-${{ runner.os }}-${{ hashFiles('flake.lock', 'flake.nix', 'modules/flake/apps.nix') }}
+          restore-prefixes-first-match: deploy-rs-${{ runner.os }}-
+
+      - name: Build deploy-rs
+        run: nix build --no-link .#deploy-rs
+
   deploy:
     name: Deploy ${{ matrix.host }}
-    needs: plan
+    needs:
+      - plan
+      - build-deploy
     if: needs.plan.outputs.hosts != '[]'
     runs-on: ubuntu-latest
     strategy:
@@ -133,6 +155,13 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
+
+      - name: Restore deploy-rs build cache
+        uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: deploy-rs-${{ runner.os }}-${{ hashFiles('flake.lock', 'flake.nix', 'modules/flake/apps.nix') }}
+          restore-prefixes-first-match: deploy-rs-${{ runner.os }}-
+          save: false
 
       - name: Get Tailscale pre-auth key
         id: tailscale
