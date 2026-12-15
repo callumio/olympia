@@ -116,6 +116,11 @@ _: {
             type = "jellyfin";
             version = 2;
             key = "{{HOMEPAGE_VAR_JELLYFIN_API_KEY}}";
+            fields = [
+              "movies"
+              "series"
+              "episodes"
+            ];
             enableBlocks = true;
             enableNowPlaying = false;
             enableMediaControl = false;
