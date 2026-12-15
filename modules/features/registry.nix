@@ -117,8 +117,8 @@ _: {
             version = 2;
             key = "{{HOMEPAGE_VAR_JELLYFIN_API_KEY}}";
             enableBlocks = true;
-            enableNowPlaying = true;
-            enableUser = true;
+            enableNowPlaying = false;
+            enableMediaControl = false;
           };
         };
 
