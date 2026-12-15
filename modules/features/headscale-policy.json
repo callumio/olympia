@@ -22,25 +22,12 @@
       "dst": ["tag:server:2049"]
     },
 
-    // Jellyfin, Radarr and Sonarr APIs 
+    // Media services: Jellyfin, Radarr and Sonarr APIs, the management UIs
+    // proxied by Caddy on heimdall, and slskd on atlas (reached by Aurral).
     {
       "action": "accept",
       "src": ["tag:server"],
-      "dst": ["tag:server:7878,8989,8096"]
-    },
-
-    // Media management UIs proxied by Caddy on heimdall
-    {
-      "action": "accept",
-      "src": ["tag:server"],
-      "dst": ["tag:server:6767,5252,7878,8989,9696,5030,9000"]
-    },
-
-    // Aurral on hermes reaches slskd on atlas
-    {
-      "action": "accept",
-      "src": ["tag:server"],
-      "dst": ["tag:server:5030"]
+      "dst": ["tag:server:6767,5252,7878,8096,8989,9696,5030,9000"]
     },
 
     // Aurral web UI/API, exposed on the tailnet from hermes
