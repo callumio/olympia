@@ -648,11 +648,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796029791,
-        "narHash": "sha256-ros61pS0JgHy2ga5UfWCetcP0kGYx4rAR9mJiYoLY7w=",
+        "lastModified": 1797035790,
+        "narHash": "sha256-X1XvsouaWB7qTpRZmL1kI4gD0fyexCZtIkRNTl6j3KM=",
         "owner": "zeroclaw-labs",
         "repo": "zeroclaw",
-        "rev": "8f8985cbb192a295839eac2cb9506cbac1846897",
+        "rev": "df0243849a40ebf479281244927eee74549d4c1e",
         "type": "github"
       },
       "original": {
