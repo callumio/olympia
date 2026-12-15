@@ -8,7 +8,5 @@
         enable = true;
         package = config.treefmt.build.wrapper;
       };
-
-      devShells.default = config.pre-commit.devShell;
     };
 }
