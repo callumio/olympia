@@ -237,6 +237,7 @@ in
         environment.persistence.${config.olympia.persistencePath}.directories = [
           "/var/lib/caddy"
           "/var/lib/aurral"
+          "/var/lib/slimserver"
         ];
 
         olympia.seerr.host = "request.cleslie.uk";
