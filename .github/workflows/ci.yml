@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: Format and lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Cache formatter
+        uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: treefmt-${{ runner.os }}-${{ hashFiles('flake.lock') }}
+          restore-prefixes-first-match: treefmt-${{ runner.os }}-
+
+      - name: Check formatting
+        run: nix fmt -- --ci
+
+  evaluate-and-build:
+    name: Evaluate and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Cache Nix store
+        uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: ci-${{ runner.os }}-${{ hashFiles('flake.lock') }}
+          restore-prefixes-first-match: ci-${{ runner.os }}-
+
+      - name: Evaluate flake
+        run: |
+          set -euo pipefail
+
+          nix flake check --no-build --all-systems --keep-going
+
+          nix eval --json .#deploy.nodes \
+            --apply 'nodes: builtins.mapAttrs (_: n: n.profiles.system.path.drvPath) nodes' > /dev/null
+
+          nix eval --json .#deploy.nodes --apply builtins.attrNames > "$RUNNER_TEMP/deploy-hosts.json"
+          nix eval --json .#nixosConfigurations \
+            --apply 'hosts: builtins.mapAttrs (_: h: h.config.system.build.toplevel.drvPath) hosts' \
+            > "$RUNNER_TEMP/current-drvs.json"
+
+      - name: Summarise deploy impact
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+
+          {
+            echo "## Deploy impact"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if ! nix eval --json "git+file://${PWD}?rev=${BASE}#nixosConfigurations" \
+            --apply 'hosts: builtins.mapAttrs (_: h: h.config.system.build.toplevel.drvPath) hosts' \
+            > "$RUNNER_TEMP/base-drvs.json" 2>/dev/null; then
+            echo "::warning::Could not evaluate base commit ${BASE}; unable to compute deploy impact"
+            echo "Could not evaluate the base commit, so the list of changed hosts is unavailable." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          jq -r \
+            --slurpfile current "$RUNNER_TEMP/current-drvs.json" \
+            --slurpfile base "$RUNNER_TEMP/base-drvs.json" \
+            '.[] | select(($base[0][.] // "") != ($current[0][.] // "missing"))' \
+            "$RUNNER_TEMP/deploy-hosts.json" > "$RUNNER_TEMP/changed-hosts.txt"
+
+          if [[ -s "$RUNNER_TEMP/changed-hosts.txt" ]]; then
+            {
+              echo "Hosts that would deploy on merge:"
+              echo
+              sed 's/^/- `/; s/$/`/' "$RUNNER_TEMP/changed-hosts.txt"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No deployable hosts would change." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Build host configurations
+        run: |
+          set -euo pipefail
+
+          system=$(nix eval --impure --raw --expr builtins.currentSystem)
+          mapfile -t hosts < <(
+            nix eval --json .#nixosConfigurations \
+              --apply 'hosts: builtins.mapAttrs (_: h: h.config.nixpkgs.system) hosts' \
+              | jq -r --arg system "$system" 'to_entries[] | select(.value == $system) | .key'
+          )
+
+          if (( ${#hosts[@]} == 0 )); then
+            echo "No host configurations target $system"
+            exit 0
+          fi
+
+          installables=(.#deploy-rs)
+          for host in "${hosts[@]}"; do
+            installables+=(".#nixosConfigurations.${host}.config.system.build.toplevel")
+          done
+
+          nix build --no-link --keep-going "${installables[@]}"
