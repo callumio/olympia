@@ -163,6 +163,15 @@ in
 
         services.slimserver = {
           enable = true;
+
+          # Lyrion has no base-path setting and always generates root-relative
+          # links. Adding a "slim" skin (aliasing Default) makes it use /slim/
+          # as the webroot when reached through Caddy, so assets keep working.
+          package = pkgs.slimserver.overrideAttrs (old: {
+            postFixup = (old.postFixup or "") + ''
+              ln -s Default $out/HTML/slim
+            '';
+          });
         };
         networking.firewall = {
           allowedTCPPorts = [

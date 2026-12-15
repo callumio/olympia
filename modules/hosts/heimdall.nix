@@ -102,6 +102,15 @@ in
 
           ${mediaRoutes}
 
+          @slim path /slim /slim/*
+          handle @slim {
+            reverse_proxy hermes.net.cleslie.uk:9000 {
+              transport http {
+                resolvers 100.100.100.100
+              }
+            }
+          }
+
           handle {
             respond "Not found" 404
           }

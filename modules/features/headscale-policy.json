@@ -33,7 +33,7 @@
     {
       "action": "accept",
       "src": ["tag:server"],
-      "dst": ["tag:server:6767,5252,7878,8989,9696,5030"]
+      "dst": ["tag:server:6767,5252,7878,8989,9696,5030,9000"]
     },
 
     // Aurral on hermes reaches slskd on atlas
