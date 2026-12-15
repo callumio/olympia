@@ -22,12 +22,12 @@ TTL (five minutes by default).
 
 ## Policy
 
-The ACL policy lives in `modules/features/headscale-policy.json` and is
-installed at `/etc/headscale/policy.hujson` by `modules/features/mesh.nix`.
-Headscale reads that stable path. The module also sets a `reloadTriggers`
-entry and an `ExecReload` that sends `SIGHUP`, so `nixos-rebuild switch`
-reloads the policy in place instead of restarting Headscale. To reload a
-policy that was edited on the host:
+The ACL policy is generated in `modules/features/mesh.nix` from
+`olympia.ports` and installed at `/etc/headscale/policy.hujson`. Headscale
+reads that stable path. The module also sets a `reloadTriggers` entry and an
+`ExecReload` that sends `SIGHUP`, so `nixos-rebuild switch` reloads the policy
+in place instead of restarting Headscale. To reload a policy that was edited
+on the host:
 
 ```sh
 sudo systemctl reload headscale
@@ -37,8 +37,8 @@ The policy uses ownerless tags. Headscale only requires the tag key to exist;
 a node gets the tag from a tagged pre-auth key or from `headscale nodes tag`,
 not by assigning an owner.
 
-- `tag:ci` may reach `tag:server` on TCP 22, and may use Tailscale SSH as
-  `deploy`.
+- `tag:ci` may reach `tag:server` on the SSH port (`olympia.ports.ssh`,
+  default 22), and may use Tailscale SSH as `deploy`.
 - `autogroup:member` keeps normal admin access to the tailnet and may use
   Tailscale SSH as `root` or `deploy` on servers.
 - Every other `tag:ci` connection is denied.

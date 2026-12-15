@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 
 {
   options.hosts = lib.mkOption {
@@ -6,10 +6,7 @@
       lib.types.submodule {
         options = {
           system = lib.mkOption {
-            type = lib.types.enum [
-              "x86_64-linux"
-              "aarch64-linux"
-            ];
+            type = lib.types.enum config.systems;
           };
 
           module = lib.mkOption {

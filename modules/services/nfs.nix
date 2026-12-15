@@ -82,13 +82,15 @@ _:
           };
         };
 
-        networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 2049 ];
+        networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
+          config.olympia.ports.nfs
+        ];
 
         # The host uses the iptables firewall backend, where the nftables-only
         # extraInputRules option is ignored. Use iptables rather than ip46tables
         # because the rule is IPv4-only.
         networking.firewall.extraCommands = ''
-          iptables -w -A nixos-fw -s ${config.olympia.lan.cidr} -p tcp --dport 2049 -j nixos-fw-accept
+          iptables -w -A nixos-fw -s ${config.olympia.lan.cidr} -p tcp --dport ${toString config.olympia.ports.nfs} -j nixos-fw-accept
         '';
       };
     };

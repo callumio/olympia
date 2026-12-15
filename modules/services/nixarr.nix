@@ -38,7 +38,7 @@
               implementation = "QBittorrent";
               fields = {
                 host = qbitHost;
-                port = 8085;
+                port = config.olympia.ports.qbittorrentInternal;
                 useSsl = false;
                 tvCategory = "sonarr";
               };
@@ -54,7 +54,7 @@
               implementation = "QBittorrent";
               fields = {
                 host = qbitHost;
-                port = 8085;
+                port = config.olympia.ports.qbittorrentInternal;
                 useSsl = false;
                 movieCategory = "radarr";
               };
@@ -83,7 +83,11 @@
 
         qbittorrent = {
           enable = true;
-          qui.enable = true;
+          qui = {
+            enable = true;
+            internalPort = config.olympia.ports.qbittorrentInternal;
+          };
+          webuiPort = config.olympia.ports.qui;
           vpn.enable = true;
           peerPort = 34114;
           # No forwarded peer port from the VPN provider. qBittorrent will
@@ -167,6 +171,12 @@
       services.sonarr.settings.auth.required = "DisabledForLocalAddresses";
       services.radarr.settings.auth.required = "DisabledForLocalAddresses";
       services.prowlarr.settings.auth.required = "DisabledForLocalAddresses";
+
+      # Web UI/API ports, shared with Caddy and the firewall.
+      services.sonarr.settings.server.port = config.olympia.ports.sonarr;
+      services.radarr.settings.server.port = config.olympia.ports.radarr;
+      services.prowlarr.settings.server.port = config.olympia.ports.prowlarr;
+      services.bazarr.settings.general.port = config.olympia.ports.bazarr;
 
       # Serve every *arr UI under its own path so Caddy on heimdall can
       # reverse proxy media.cleslie.uk/<name> without rewriting responses.
@@ -253,8 +263,9 @@
       };
 
       # FlareSolverr is used by Prowlarr only. It listens locally; Prowlarr is
-      # configured with http://127.0.0.1:8191 under Indexer Proxies.
+      # configured with it under Indexer Proxies.
       services.flaresolverr.enable = true;
+      services.flaresolverr.port = config.olympia.ports.flaresolverr;
 
       # Nixarr's private web UIs. qBittorrent's own WebUI stays internal to
       # 127.0.0.1:8085; users get qui on 5252.

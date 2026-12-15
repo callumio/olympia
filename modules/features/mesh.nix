@@ -17,6 +17,90 @@ in
     }:
     let
       cfg = config.olympia.headscale;
+      ports = config.olympia.ports;
+
+      serverPort = port: "tag:server:${toString port}";
+
+      mediaPorts = map (name: toString ports.${name}) [
+        "bazarr"
+        "qui"
+        "radarr"
+        "jellyfin"
+        "sonarr"
+        "prowlarr"
+        "slskd"
+        "slimserver"
+      ];
+
+      # Ownerless tags are intentional. Headscale only requires the tag key to
+      # exist; membership is granted by a tagged pre-auth key or `headscale
+      # nodes tag`. Keeping owners empty means no user can self-assign these tags.
+      policy = {
+        tagOwners = {
+          "tag:ci" = [ ];
+          "tag:server" = [ ];
+        };
+
+        acls = [
+          # Interactive admin access to the whole tailnet.
+          {
+            action = "accept";
+            src = [ "autogroup:member" ];
+            dst = [ "*:*" ];
+          }
+
+          # Cross-server NFS.
+          {
+            action = "accept";
+            src = [ "tag:server" ];
+            dst = [ (serverPort ports.nfs) ];
+          }
+
+          # Media services: Jellyfin, Radarr and Sonarr APIs, the management UIs
+          # proxied by Caddy on heimdall, and slskd on atlas (reached by Aurral).
+          {
+            action = "accept";
+            src = [ "tag:server" ];
+            dst = [ (serverPort (lib.concatStringsSep "," mediaPorts)) ];
+          }
+
+          # Aurral web UI/API, exposed on the tailnet from hermes.
+          {
+            action = "accept";
+            src = [ "tag:server" ];
+            dst = [ (serverPort ports.aurral) ];
+          }
+
+          # CI may only reach deploy targets over SSH.
+          {
+            action = "accept";
+            src = [ "tag:ci" ];
+            dst = [ (serverPort ports.ssh) ];
+          }
+        ];
+
+        # Tailscale SSH rules are separate from packet ACLs. Without an `ssh`
+        # rule, tailscaled denies keyless SSH even when port 22 is allowed above.
+        ssh = [
+          {
+            action = "accept";
+            src = [ "tag:ci" ];
+            dst = [ "tag:server" ];
+            users = [ "deploy" ];
+          }
+          {
+            action = "accept";
+            src = [ "autogroup:member" ];
+            dst = [ "tag:server" ];
+            users = [
+              "root"
+              "deploy"
+            ];
+          }
+        ];
+      };
+
+      policyFile = pkgs.writeText "headscale-policy.hujson" (builtins.toJSON policy);
     in
     {
       imports = [
@@ -64,7 +148,7 @@ in
 
       config = lib.mkMerge [
         {
-          environment.etc."headscale/policy.hujson".source = ./headscale-policy.json;
+          environment.etc."headscale/policy.hujson".source = policyFile;
 
           services.headscale = {
             enable = true;
@@ -102,7 +186,7 @@ in
 
           systemd.services.headscale = {
             serviceConfig.ExecReload = "${pkgs.coreutils}/bin/kill -HUP $MAINPID";
-            reloadTriggers = [ ./headscale-policy.json ];
+            reloadTriggers = [ policyFile ];
           };
 
           services.hetm = {

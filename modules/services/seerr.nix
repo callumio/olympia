@@ -26,6 +26,7 @@ in
       config = lib.mkMerge [
         {
           services.seerr.enable = true;
+          services.seerr.port = config.olympia.ports.seerr;
 
           services.caddy.virtualHosts.${cfg.host}.extraConfig = ''
             reverse_proxy 127.0.0.1:${toString config.services.seerr.port}

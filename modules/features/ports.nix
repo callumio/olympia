@@ -33,6 +33,16 @@ _:
         default = 5252;
       };
 
+      qbittorrentInternal = lib.mkOption {
+        type = lib.types.port;
+        default = 8085;
+      };
+
+      flaresolverr = lib.mkOption {
+        type = lib.types.port;
+        default = 8191;
+      };
+
       slskd = lib.mkOption {
         type = lib.types.port;
         default = 5030;
@@ -43,9 +53,39 @@ _:
         default = 9000;
       };
 
+      slimserverSlimproto = lib.mkOption {
+        type = lib.types.port;
+        default = 3483;
+      };
+
+      slimserverCli = lib.mkOption {
+        type = lib.types.port;
+        default = 9090;
+      };
+
       aurral = lib.mkOption {
         type = lib.types.port;
         default = 3001;
+      };
+
+      seerr = lib.mkOption {
+        type = lib.types.port;
+        default = 5055;
+      };
+
+      vaultwarden = lib.mkOption {
+        type = lib.types.port;
+        default = 8222;
+      };
+
+      nfs = lib.mkOption {
+        type = lib.types.port;
+        default = 2049;
+      };
+
+      ssh = lib.mkOption {
+        type = lib.types.port;
+        default = 22;
       };
     };
   };

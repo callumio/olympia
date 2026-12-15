@@ -156,17 +156,20 @@ in
         services.slimserver.enable = true;
         networking.firewall = {
           allowedTCPPorts = [
-            3483 # slimproto
+            config.olympia.ports.slimserverSlimproto # slimproto
             config.olympia.ports.slimserver # Webui
-            9090
+            config.olympia.ports.slimserverCli
           ];
-          allowedUDPPorts = [ 3483 ]; # slimproto discovery
+          allowedUDPPorts = [
+            config.olympia.ports.slimserverSlimproto # slimproto discovery
+          ];
         };
 
         # Aurral writes its library straight into atlas' /media/library/music.
         # slskd stays on atlas and is reached over the tailnet.
         services.aurral = {
           enable = true;
+          port = config.olympia.ports.aurral;
           package = pkgs.aurral.overrideAttrs (
             finalAttrs: old: {
               version = "3.3.0";

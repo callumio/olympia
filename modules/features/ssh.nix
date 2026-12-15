@@ -4,6 +4,7 @@ _:
   flake.modules.nixos.ssh = { config, ... }: {
     services.openssh = {
       enable = true;
+      ports = [ config.olympia.ports.ssh ];
 
       hostKeys = [
         {
