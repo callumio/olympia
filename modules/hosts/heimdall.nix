@@ -81,7 +81,7 @@ in
 
         olympia.homepage = {
           enable = true;
-          host = "homepage.cleslie.uk";
+          host = "home.cleslie.uk";
           title = "Olympia";
         };
 
