@@ -152,7 +152,7 @@ in
         })
         (lib.mkIf (cfg.enable && (options.environment ? persistence)) {
           environment.persistence.${config.olympia.persistencePath}.directories = [
-            "/var/lib/homepage-dashboard"
+            "/var/lib/private/homepage-dashboard"
           ];
         })
       ];
