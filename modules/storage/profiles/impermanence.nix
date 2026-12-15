@@ -2,7 +2,11 @@
 
 {
   flake.modules.nixos.impermanent =
-    { config, ... }:
+    {
+      config,
+      pkgs,
+      ...
+    }:
     let
       persist = config.olympia.persistencePath;
     in
@@ -39,6 +43,17 @@
             zfs rollback -r rpool/root@blank
           '';
         };
+      };
+
+      # DynamicUser services keep StateDirectory=foo under
+      # /var/lib/private/foo and systemd requires /var/lib/private to be 0700.
+      # Impermanence creates parent mount points as 0755, so tighten it before
+      # any service starts.
+      system.activationScripts.var-lib-private = {
+        deps = [ "createPersistentStorageDirs" ];
+        text = ''
+          ${pkgs.coreutils}/bin/install -d -m 0700 -o root -g root /var/lib/private
+        '';
       };
 
       environment.persistence.${persist} = {
