@@ -4,8 +4,6 @@
   flake.modules.nixos.impermanent =
     {
       config,
-      lib,
-      options,
       pkgs,
       ...
     }:
@@ -61,15 +59,10 @@
       environment.persistence.${persist} = {
         hideMounts = true;
 
-        directories = lib.mkMerge [
-          [
-            "/var/lib/nixos"
-            "/var/lib/systemd"
-            "/var/log"
-          ]
-          (lib.mkIf (options.services ? caddy && config.services.caddy.enable) (
-            lib.mkBefore [ "/var/lib/caddy" ]
-          ))
+        directories = [
+          "/var/lib/nixos"
+          "/var/lib/systemd"
+          "/var/log"
         ];
 
         files = [
