@@ -96,7 +96,7 @@ _: {
 
         aurral = {
           name = "Aurral";
-          description = "Music library management";
+          description = "Music player and discovery";
           icon = "aurral.png";
           group = "Media";
           host = publicHost "music";
@@ -106,7 +106,7 @@ _: {
 
         jellyfin = {
           name = "Jellyfin";
-          description = "Movies, shows, and music";
+          description = "Movies and shows";
           icon = "jellyfin.png";
           group = "Media";
           host = publicHost "watch";
