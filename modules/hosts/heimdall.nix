@@ -47,7 +47,6 @@ in
           modules.tailscale
           modules.caddy
           modules.homepage
-          modules.zeroclaw
           modules.zfs
           modules.impermanent
         ];
@@ -95,11 +94,6 @@ in
             respond "Not found" 404
           }
         '';
-
-        olympia.zeroclaw = {
-          enable = true;
-          telegram.allowedUsers = [ "7949736921" ];
-        };
 
         olympia.admins.admin.passwordFile = ../../secrets/heimdall-admin-pw.age;
 

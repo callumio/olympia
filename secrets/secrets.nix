@@ -35,10 +35,6 @@ in
     atlas
     admin
   ];
-  "zeroclaw-env.age".publicKeys = [
-    heimdall
-    admin
-  ];
   "vaultwarden-env.age".publicKeys = [
     hermes
     admin
