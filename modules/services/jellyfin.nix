@@ -29,11 +29,8 @@ _:
             config.olympia.ports.jellyfin
           ];
 
-          # The library is an NFS automount on hermes. Make sure Jellyfin waits
-          # for the mount so the first library scan does not race it.
-          systemd.services.jellyfin.unitConfig.RequiresMountsFor = [
-            config.olympia.storage.mediaMount
-          ];
+          # The library is an NFS automount on hermes, so do not require the
+          # mount at startup; the first library access triggers it.
 
           services.caddy.virtualHosts.${cfg.host}.extraConfig = ''
             reverse_proxy 127.0.0.1:${toString config.olympia.ports.jellyfin} {

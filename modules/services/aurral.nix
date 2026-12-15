@@ -65,9 +65,8 @@ _:
         systemd.tmpfiles.settings."10-aurral" = lib.mkForce { };
 
         systemd.services.aurral = {
-          unitConfig.RequiresMountsFor = [ mediaMount ];
-
-          # Keep library files readable through NFS.
+          # The media mount is an automount, so requiring it at startup would
+          # force the lazy mount. Let first access trigger it.
           serviceConfig.UMask = lib.mkForce "0022";
         };
 
