@@ -1,6 +1,4 @@
-_:
-
-{
+_: {
   flake.modules.nixos.registry =
     {
       config,
@@ -125,7 +123,7 @@ _:
           name = "Sonarr";
           description = "TV show management";
           icon = "sonarr.png";
-          group = "Media";
+          group = "Management";
           host = mediaHost;
           path = "/sonarr";
           port = ports.sonarr;
@@ -136,7 +134,7 @@ _:
           name = "Radarr";
           description = "Movie management";
           icon = "radarr.png";
-          group = "Media";
+          group = "Management";
           host = mediaHost;
           path = "/radarr";
           port = ports.radarr;
@@ -147,7 +145,7 @@ _:
           name = "Prowlarr";
           description = "Indexer management";
           icon = "prowlarr.png";
-          group = "Media";
+          group = "Management";
           host = mediaHost;
           path = "/prowlarr";
           port = ports.prowlarr;
@@ -158,7 +156,7 @@ _:
           name = "Bazarr";
           description = "Subtitle management";
           icon = "bazarr.png";
-          group = "Media";
+          group = "Management";
           host = mediaHost;
           path = "/bazarr";
           port = ports.bazarr;
@@ -166,10 +164,10 @@ _:
         };
 
         qui = {
-          name = "qBittorrent";
+          name = "qui";
           description = "Torrent management";
-          icon = "qbittorrent.png";
-          group = "Media";
+          icon = "qui.png";
+          group = "Downloads";
           host = mediaHost;
           path = "/qui";
           port = ports.qui;
@@ -180,7 +178,7 @@ _:
           name = "slskd";
           description = "Soulseek downloads";
           icon = "slskd.png";
-          group = "Media";
+          group = "Downloads";
           host = mediaHost;
           path = "/slskd";
           port = ports.slskd;
