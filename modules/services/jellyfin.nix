@@ -8,16 +8,9 @@ _:
       ...
     }:
     let
-      cfg = config.olympia.jellyfin;
+      svc = config.olympia.services.jellyfin;
     in
     {
-      options.olympia.jellyfin = {
-        host = lib.mkOption {
-          type = lib.types.str;
-          description = "Public hostname used by Jellyfin.";
-        };
-      };
-
       config = lib.mkMerge [
         {
           services.jellyfin.enable = true;
@@ -26,14 +19,14 @@ _:
           # binds 0.0.0.0, so the firewall keeps its HTTP port off the LAN and
           # WAN.
           networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
-            config.olympia.ports.jellyfin
+            svc.port
           ];
 
           # The library is an NFS automount on hermes, so do not require the
           # mount at startup; the first library access triggers it.
 
-          services.caddy.virtualHosts.${cfg.host}.extraConfig = ''
-            reverse_proxy 127.0.0.1:${toString config.olympia.ports.jellyfin} {
+          services.caddy.virtualHosts.${svc.host}.extraConfig = ''
+            reverse_proxy 127.0.0.1:${toString svc.port} {
               flush_interval -1
             }
           '';

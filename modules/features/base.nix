@@ -6,6 +6,7 @@
       config.flake.modules.nixos.options
       config.flake.modules.nixos.network
       config.flake.modules.nixos.ports
+      config.flake.modules.nixos.registry
       config.flake.modules.nixos.timezone
       config.flake.modules.nixos.agenix
       config.flake.modules.nixos.deploy

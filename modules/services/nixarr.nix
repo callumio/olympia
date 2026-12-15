@@ -87,7 +87,7 @@
             enable = true;
             internalPort = config.olympia.ports.qbittorrentInternal;
           };
-          webuiPort = config.olympia.ports.qui;
+          webuiPort = config.olympia.services.qui.port;
           vpn.enable = true;
           peerPort = 34114;
           # No forwarded peer port from the VPN provider. qBittorrent will
@@ -173,10 +173,10 @@
       services.prowlarr.settings.auth.required = "DisabledForLocalAddresses";
 
       # Web UI/API ports, shared with Caddy and the firewall.
-      services.sonarr.settings.server.port = config.olympia.ports.sonarr;
-      services.radarr.settings.server.port = config.olympia.ports.radarr;
-      services.prowlarr.settings.server.port = config.olympia.ports.prowlarr;
-      services.bazarr.settings.general.port = config.olympia.ports.bazarr;
+      services.sonarr.settings.server.port = config.olympia.services.sonarr.port;
+      services.radarr.settings.server.port = config.olympia.services.radarr.port;
+      services.prowlarr.settings.server.port = config.olympia.services.prowlarr.port;
+      services.bazarr.settings.general.port = config.olympia.services.bazarr.port;
 
       # Serve every *arr UI under its own path so Caddy on heimdall can
       # reverse proxy media.cleslie.uk/<name> without rewriting responses.
@@ -270,11 +270,11 @@
       # Nixarr's private web UIs. qBittorrent's own WebUI stays internal to
       # 127.0.0.1:8085; users get qui on 5252.
       networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
-        config.olympia.ports.sonarr # Sonarr
-        config.olympia.ports.radarr # Radarr
-        config.olympia.ports.prowlarr # Prowlarr
-        config.olympia.ports.bazarr # Bazarr
-        config.olympia.ports.qui # qui
+        config.olympia.services.sonarr.port # Sonarr
+        config.olympia.services.radarr.port # Radarr
+        config.olympia.services.prowlarr.port # Prowlarr
+        config.olympia.services.bazarr.port # Bazarr
+        config.olympia.services.qui.port # qui
       ];
     };
 }

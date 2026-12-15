@@ -13,26 +13,26 @@ _:
       entryType = lib.types.submodule {
         options = {
           enable = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Whether to show this service on Homepage.";
+            type = lib.types.nullOr lib.types.bool;
+            default = null;
+            description = "Whether to show this service on Homepage. Defaults to the service registry setting.";
           };
 
           name = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
             default = null;
-            description = "Display name. Defaults to the entry key.";
+            description = "Display name. Defaults to the registry name.";
           };
 
           href = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
             default = null;
-            description = "Link target. Defaults to https://<entry key>.";
+            description = "Link target. Defaults to the registry host and path.";
           };
 
           description = lib.mkOption {
-            type = lib.types.str;
-            default = "";
+            type = lib.types.nullOr lib.types.str;
+            default = null;
             description = "Short description shown under the service name.";
           };
 
@@ -45,7 +45,7 @@ _:
           group = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
             default = null;
-            description = "Homepage group. Defaults to olympia.homepage.group.";
+            description = "Homepage group. Defaults to the registry group.";
           };
 
           settings = lib.mkOption {
@@ -56,30 +56,69 @@ _:
         };
       };
 
-      caddyHosts = lib.filterAttrs (host: _: host != cfg.host) config.services.caddy.virtualHosts;
+      services = lib.filterAttrs (_: service: service.host != null) config.olympia.services;
 
-      entryIds = lib.unique (builtins.attrNames caddyHosts ++ builtins.attrNames cfg.entries);
+      entryIds = lib.unique (builtins.attrNames services ++ builtins.attrNames cfg.entries);
 
       mkEntry =
         id:
         let
+          service = services.${id} or null;
           entry = cfg.entries.${id} or { };
-          name = if entry.name or null != null then entry.name else id;
-          href = if entry.href or null != null then entry.href else "https://${id}";
-          group = if entry.group or null != null then entry.group else cfg.group;
+          enabled =
+            if entry.enable or null != null then
+              entry.enable
+            else if service != null then
+              service.homepage
+            else
+              true;
+          name =
+            if entry.name or null != null then
+              entry.name
+            else if service != null then
+              service.name
+            else
+              id;
+          href =
+            if entry.href or null != null then
+              entry.href
+            else if service != null then
+              "https://${service.host}${service.path}"
+            else
+              "https://${id}";
+          group =
+            if entry.group or null != null then
+              entry.group
+            else if service != null then
+              service.group
+            else
+              cfg.group;
+          description =
+            if entry.description or null != null then
+              entry.description
+            else if service != null then
+              service.description
+            else
+              "";
+          icon =
+            if entry.icon or null != null then
+              entry.icon
+            else if service != null then
+              service.icon
+            else
+              null;
         in
-        if !(entry.enable or true) then
+        if !enabled then
           null
         else
           {
             inherit group;
             value = {
               ${name} = {
-                inherit href;
-                description = entry.description or "";
+                inherit href description;
               }
-              // lib.optionalAttrs (entry.icon or null != null) {
-                inherit (entry) icon;
+              // lib.optionalAttrs (icon != null) {
+                inherit icon;
               }
               // (entry.settings or { });
             };
@@ -99,7 +138,8 @@ _:
 
         host = lib.mkOption {
           type = lib.types.str;
-          description = "Public hostname used by Homepage.";
+          default = config.olympia.services.homepage.host;
+          description = "Public hostname used by Homepage. Defaults to the service registry.";
         };
 
         title = lib.mkOption {
@@ -111,16 +151,16 @@ _:
         group = lib.mkOption {
           type = lib.types.str;
           default = "Services";
-          description = "Default group for generated service entries.";
+          description = "Default group for custom entries not in the service registry.";
         };
 
         entries = lib.mkOption {
           type = lib.types.attrsOf entryType;
           default = { };
           description = ''
-            Overrides for Homepage service entries, keyed by Caddy virtual host.
-            Every Caddy virtual host gets an entry by default. Set
-            {option}`enable` to false for services without a web UI.
+            Overrides for Homepage service entries, keyed by service registry ID.
+            Entries are generated from olympia.services. Additional custom entries
+            may use an arbitrary key with an explicit href.
           '';
         };
       };

@@ -30,38 +30,51 @@ _:
 }
 ```
 
-If the service needs repo-specific options, declare them in the same module:
+Public hostnames, paths, ports, and dashboard metadata are declared once in
+`modules/features/registry.nix` under `olympia.services`. Service modules read
+their entry instead of declaring their own hostname option:
 
 ```nix
 # modules/services/myservice.nix
 _:
 
 {
-  flake.modules.nixos.myservice = { config, lib, ... }: let
-    cfg = config.olympia.myservice;
+  flake.modules.nixos.myservice = { config, ... }: let
+    svc = config.olympia.services.myservice;
   in {
-    options.olympia.myservice = {
-      host = lib.mkOption {
-        type = lib.types.str;
-        description = "Public hostname for myservice.";
-      };
-
-      port = lib.mkOption {
-        type = lib.types.port;
-        default = 8080;
-      };
+    services.myservice = {
+      enable = true;
+      address = "127.0.0.1";
+      port = svc.port;
     };
 
-    config = {
-      services.myservice = {
-        enable = true;
-        address = "127.0.0.1";
-        port = cfg.port;
-      };
-    };
+    services.caddy.virtualHosts.${svc.host}.extraConfig = ''
+      reverse_proxy 127.0.0.1:${toString svc.port}
+    '';
   };
 }
 ```
+
+Add the matching registry entry in `modules/features/registry.nix`:
+
+```nix
+myservice = {
+  name = "My Service";
+  description = "Short dashboard description";
+  icon = "myservice.png";
+  group = "Services";
+  host = publicHost "service";
+  port = ports.myservice;
+};
+```
+
+For services behind a shared host (for example the media UIs), set `host` to
+the shared hostname, `path` to the URL prefix (such as `/myservice`), and
+`upstreamHost` to the NixOS host that serves it over the tailnet. The host
+module uses those entries to generate Caddy routes.
+
+If the service needs other repo-specific options, declare them in the same
+module under `olympia.*`. Do not add a separate hostname option.
 
 Guidelines:
 
@@ -99,8 +112,6 @@ in
         modules.myservice
         # ...
       ];
-
-      olympia.myservice.host = "service.example.com";
     };
   };
 }
@@ -161,10 +172,11 @@ services.caddy.virtualHosts."service.example.com".extraConfig = ''
 '';
 ```
 
-Prefer using the service's own address/port options instead of repeating literals:
+Prefer using the service's own address/port options and the registry host
+instead of repeating literals:
 
 ```nix
-services.caddy.virtualHosts.${cfg.host}.extraConfig = ''
+services.caddy.virtualHosts.${config.olympia.services.myservice.host}.extraConfig = ''
   reverse_proxy ${config.services.myservice.address}:${toString config.services.myservice.port}
 '';
 ```
@@ -182,8 +194,8 @@ imports = [
   modules.caddy
 ];
 
-services.caddy.virtualHosts."service.example.com".extraConfig = ''
-  reverse_proxy 127.0.0.1:8080
+services.caddy.virtualHosts.${config.olympia.services.myservice.host}.extraConfig = ''
+  reverse_proxy 127.0.0.1:${toString config.olympia.services.myservice.port}
 '';
 ```
 
@@ -199,21 +211,17 @@ multiple modules duplicates its list-valued config.
 _:
 
 {
-  flake.modules.nixos.myservice = { config, lib, ... }: let
-    cfg = config.olympia.myservice;
+  flake.modules.nixos.myservice = { config, ... }: let
+    svc = config.olympia.services.myservice;
   in {
-    options.olympia.myservice = {
-      host = lib.mkOption { type = lib.types.str; };
-    };
-
     config = {
       services.myservice = {
         enable = true;
         address = "127.0.0.1";
-        port = 8080;
+        port = svc.port;
       };
 
-      services.caddy.virtualHosts.${cfg.host}.extraConfig = ''
+      services.caddy.virtualHosts.${svc.host}.extraConfig = ''
         reverse_proxy ${config.services.myservice.address}:${toString config.services.myservice.port}
       '';
     };
@@ -234,10 +242,10 @@ The host must include `modules.caddy` when using this pattern.
 
 ### Ports
 
-Cross-host service ports live in `modules/features/ports.nix` under
-`olympia.ports`. Reference those options from service configuration, firewall
-rules, Caddy proxies, and the generated Headscale ACL instead of repeating
-literals.
+Cross-host service port numbers live in `modules/features/ports.nix` under
+`olympia.ports`. The service registry entry points at the matching port, and
+service modules, firewall rules, Caddy proxies, and the generated Headscale ACL
+use the registry/port options instead of repeating literals.
 
 Some services do not expose a NixOS port option. For example, Jellyfin and
 slimserver have fixed application ports; their `olympia.ports` entries drive
@@ -246,25 +254,29 @@ the firewall, reverse proxy, and ACL only.
 ### Homepage entries
 
 `modules/services/homepage.nix` runs [Homepage](https://gethomepage.dev) behind
-Caddy. Every Caddy virtual host becomes a Homepage service entry by default, so
-a new public service is linked automatically. The entry key is the virtual host
-name.
+Caddy. Entries are built from `olympia.services` in
+`modules/features/registry.nix`; `name`, `description`, `icon`, `group`, and the
+link (`https://<host><path>`) come from the registry entry. Set
+`homepage = false` on an internal service to keep it off the dashboard.
 
-Override an entry in the host module:
+Override an entry in the host module using its registry ID:
 
 ```nix
-olympia.homepage.entries."vault.example.com" = {
+olympia.homepage.entries.vaultwarden = {
   name = "Vaultwarden";
   description = "Passwords and secrets";
   icon = "vaultwarden.png";
+  settings.widget = {
+    type = "search";
+  };
 };
 ```
 
-Set `enable = false` for a virtual host that has no web UI. That is what
-`modules/features/mesh.nix` does for Headscale and hetm. The optional
-`settings` attribute is passed through as raw Homepage service settings.
+`enable` can override the registry's `homepage` flag. The optional `settings`
+attribute is passed through as raw Homepage service settings. The `group`
+attribute can change the default group.
 
-You can also add an entry that is not fronted by Caddy by using an arbitrary
+You can also add an entry that is not in the registry by using an arbitrary
 key and setting `href`:
 
 ```nix
@@ -343,6 +355,21 @@ For a user password, `olympia.admins.<name>.passwordFile` already wires up `age.
 
 Module:
 
+Registry entry in `modules/features/registry.nix`:
+
+```nix
+vaultwarden = {
+  name = "Vaultwarden";
+  description = "Passwords and secrets";
+  icon = "vaultwarden.png";
+  group = "Services";
+  host = publicHost "vaultwarden";
+  port = ports.vaultwarden;
+};
+```
+
+Module:
+
 ```nix
 # modules/services/vaultwarden.nix
 _:
@@ -351,16 +378,9 @@ _:
   flake.modules.nixos.vaultwarden =
     { config, lib, ... }:
     let
-      cfg = config.olympia.vaultwarden;
+      svc = config.olympia.services.vaultwarden;
     in
     {
-      options.olympia.vaultwarden = {
-        host = lib.mkOption {
-          type = lib.types.str;
-          description = "Public hostname for Vaultwarden.";
-        };
-      };
-
       config = {
         age.secrets.vaultwarden-env = {
           file = ../../secrets/vaultwarden-env.age;
@@ -372,14 +392,14 @@ _:
 
           config = {
             ROCKET_ADDRESS = "127.0.0.1";
-            ROCKET_PORT = config.olympia.ports.vaultwarden;
-            DOMAIN = "https://${cfg.host}";
+            ROCKET_PORT = svc.port;
+            DOMAIN = "https://${svc.host}";
             SIGNUPS_ALLOWED = false;
           };
         };
 
-        services.caddy.virtualHosts.${cfg.host}.extraConfig = ''
-          reverse_proxy 127.0.0.1:${toString config.olympia.ports.vaultwarden}
+        services.caddy.virtualHosts.${svc.host}.extraConfig = ''
+          reverse_proxy 127.0.0.1:${toString svc.port}
         '';
 
         olympia.persistence.directories = [ "/var/lib/vaultwarden" ];
@@ -399,8 +419,6 @@ imports = [
   modules.vaultwarden
   # ...
 ];
-
-olympia.vaultwarden.host = "vault.example.com";
 ```
 
 This gives you:
@@ -441,12 +459,14 @@ Notes:
 
 ## 8. Checklist
 
+- [ ] Registry entry added to `modules/features/registry.nix` with host/path, port, and Homepage metadata.
 - [ ] Module created under `modules/`, registered as `flake.modules.nixos.<name>`.
+- [ ] Module reads host/port from `config.olympia.services.<id>` instead of duplicating them.
 - [ ] Native NixOS options used; repo-specific options under `olympia.*`.
 - [ ] Defaults use `lib.mkDefault` where hosts may override.
 - [ ] Module imported by the intended host(s).
 - [ ] Caddy vhost added if the service is public, and `modules.caddy` imported by the host.
-- [ ] Homepage entry named/iconified via `olympia.homepage.entries`, or disabled if the service has no UI.
+- [ ] Homepage metadata set in the registry (`homepage = false` if no UI), with overrides in `olympia.homepage.entries.<id>` if needed.
 - [ ] Service binds to `127.0.0.1` when behind Caddy.
 - [ ] State directory added to `olympia.persistence.directories` if the host is impermanent.
 - [ ] Secret added to `secrets/secrets.nix` and encrypted with `agenix`.

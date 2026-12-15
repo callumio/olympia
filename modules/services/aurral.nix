@@ -9,21 +9,14 @@ _:
       ...
     }:
     let
-      cfg = config.olympia.aurral;
+      svc = config.olympia.services.aurral;
       mediaMount = config.olympia.storage.mediaMount;
     in
     {
-      options.olympia.aurral = {
-        host = lib.mkOption {
-          type = lib.types.str;
-          description = "Public hostname used by Aurral.";
-        };
-      };
-
       config = {
         services.aurral = {
           enable = true;
-          port = config.olympia.ports.aurral;
+          inherit (svc) port;
 
           # Temporary pin while the upstream package catches up.
           package = pkgs.aurral.overrideAttrs (
@@ -71,11 +64,11 @@ _:
         };
 
         networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
-          config.olympia.ports.aurral
+          svc.port
         ];
 
-        services.caddy.virtualHosts.${cfg.host}.extraConfig = ''
-          reverse_proxy 127.0.0.1:${toString config.olympia.ports.aurral}
+        services.caddy.virtualHosts.${svc.host}.extraConfig = ''
+          reverse_proxy 127.0.0.1:${toString svc.port}
         '';
 
         olympia.persistence.directories = [ "/var/lib/aurral" ];

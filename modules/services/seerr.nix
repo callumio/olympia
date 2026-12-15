@@ -8,22 +8,15 @@ _:
       ...
     }:
     let
-      cfg = config.olympia.seerr;
+      svc = config.olympia.services.seerr;
     in
     {
-      options.olympia.seerr = {
-        host = lib.mkOption {
-          type = lib.types.str;
-          description = "Public hostname for Seerr.";
-        };
-      };
-
       config = lib.mkMerge [
         {
           services.seerr.enable = true;
-          services.seerr.port = config.olympia.ports.seerr;
+          services.seerr.port = svc.port;
 
-          services.caddy.virtualHosts.${cfg.host}.extraConfig = ''
+          services.caddy.virtualHosts.${svc.host}.extraConfig = ''
             reverse_proxy 127.0.0.1:${toString config.services.seerr.port}
           '';
 

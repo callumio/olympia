@@ -164,13 +164,7 @@ in
           iptables -w -A nixos-fw -s ${config.olympia.lan.cidr} -p udp --dport ${toString config.olympia.ports.slimserverSlimproto} -j nixos-fw-accept
         '';
 
-        olympia.aurral.host = "music.${config.olympia.mesh.publicDomain}";
-        olympia.jellyfin.host = "watch.${config.olympia.mesh.publicDomain}";
-
         olympia.persistence.directories = [ "/var/lib/slimserver" ];
-
-        olympia.seerr.host = "request.${config.olympia.mesh.publicDomain}";
-        olympia.vaultwarden.host = "vaultwarden.${config.olympia.mesh.publicDomain}";
 
         olympia.admins.admin.passwordFile = ../../secrets/hermes-admin-pw.age;
 

@@ -7,13 +7,13 @@
     {
       config,
       lib,
-      options,
       pkgs,
       ...
     }:
     let
       cfg = config.olympia.headscale;
       ports = config.olympia.ports;
+      serviceRegistry = config.olympia.services;
 
       serverPort = port: "tag:server:${toString port}";
 
@@ -106,8 +106,8 @@
       options.olympia.headscale = {
         host = lib.mkOption {
           type = lib.types.str;
-          default = config.olympia.mesh.headscaleHost;
-          description = "Public hostname used by Headscale.";
+          default = serviceRegistry.headscale.host;
+          description = "Public hostname used by Headscale. Defaults to the service registry.";
         };
 
         baseDomain = lib.mkOption {
@@ -125,12 +125,14 @@
 
           audience = lib.mkOption {
             type = lib.types.str;
-            description = "OIDC audience for hetm.";
+            default = serviceRegistry.hetm.host;
+            description = "OIDC audience for hetm. Defaults to the service registry host.";
           };
 
           host = lib.mkOption {
             type = lib.types.str;
-            description = "Public hostname used by hetm.";
+            default = serviceRegistry.hetm.host;
+            description = "Public hostname used by hetm. Defaults to the service registry.";
           };
 
           allow = lib.mkOption {
@@ -203,12 +205,6 @@
             '';
           };
         }
-        (lib.optionalAttrs (options ? olympia.homepage) {
-          olympia.homepage.entries = {
-            ${cfg.host}.enable = false;
-            ${cfg.hetm.host}.enable = false;
-          };
-        })
       ];
     };
 
@@ -231,7 +227,7 @@
 
         loginServer = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
-          default = "https://${config.olympia.mesh.headscaleHost}";
+          default = "https://${config.olympia.services.headscale.host}";
           description = "Coordination server URL. Defaults to the shared Headscale host; set to null to use Tailscale's hosted service.";
         };
 

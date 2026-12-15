@@ -50,7 +50,7 @@ in
           web = {
             # Firewall keeps this on the tailnet; hermes is the only client.
             ip_address = "0.0.0.0";
-            port = config.olympia.ports.slskd;
+            port = config.olympia.services.slskd.port;
             url_base = "/slskd";
             https.disabled = true;
 
@@ -98,7 +98,9 @@ in
       # hermes is squashed to gid 169 by the export.
       systemd.services.slskd.serviceConfig.UMask = "0002";
 
-      networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ config.olympia.ports.slskd ];
+      networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
+        config.olympia.services.slskd.port
+      ];
 
       olympia.persistence.directories = [ "/var/lib/slskd" ];
 
