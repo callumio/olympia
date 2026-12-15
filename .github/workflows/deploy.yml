@@ -28,7 +28,7 @@ jobs:
       hetm_audience: ${{ steps.mesh.outputs.hetm_audience }}
       headscale_host: ${{ steps.mesh.outputs.headscale_host }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Need the pre-push commit object so `nix eval git+file://...?rev=$base` resolves.
           fetch-depth: 0
@@ -121,7 +121,7 @@ jobs:
     name: Build deploy-rs
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: cachix/install-nix-action@v31
         with:
@@ -149,7 +149,7 @@ jobs:
       matrix:
         host: ${{ fromJSON(needs.plan.outputs.hosts) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: cachix/install-nix-action@v31
         with:
