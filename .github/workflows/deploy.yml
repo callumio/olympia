@@ -24,6 +24,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       hosts: ${{ steps.plan.outputs.hosts }}
+      hetm_host: ${{ steps.mesh.outputs.hetm_host }}
+      hetm_audience: ${{ steps.mesh.outputs.hetm_audience }}
+      headscale_host: ${{ steps.mesh.outputs.headscale_host }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -101,6 +104,19 @@ jobs:
           echo "Changed hosts: $changed"
           echo "hosts=$changed" >> "$GITHUB_OUTPUT"
 
+      - name: Resolve mesh endpoints
+        id: mesh
+        run: |
+          set -euo pipefail
+
+          hetm_host=$(nix eval --raw .#nixosConfigurations.heimdall.config.olympia.headscale.hetm.host)
+          hetm_audience=$(nix eval --raw .#nixosConfigurations.heimdall.config.olympia.headscale.hetm.audience)
+          headscale_host=$(nix eval --raw .#nixosConfigurations.heimdall.config.olympia.headscale.host)
+
+          echo "hetm_host=$hetm_host" >> "$GITHUB_OUTPUT"
+          echo "hetm_audience=$hetm_audience" >> "$GITHUB_OUTPUT"
+          echo "headscale_host=$headscale_host" >> "$GITHUB_OUTPUT"
+
   deploy:
     name: Deploy ${{ matrix.host }}
     needs: plan
@@ -121,8 +137,8 @@ jobs:
       - name: Get Tailscale pre-auth key
         id: tailscale
         env:
-          HETM_AUDIENCE: hetm.cleslie.uk
-          HETM_URL: https://hetm.cleslie.uk/token
+          HETM_AUDIENCE: ${{ needs.plan.outputs.hetm_audience }}
+          HETM_URL: https://${{ needs.plan.outputs.hetm_host }}/token
         run: |
           set -euo pipefail
 
@@ -149,7 +165,7 @@ jobs:
         with:
           authkey: ${{ steps.tailscale.outputs.key }}
           hostname: gh-${{ github.run_id }}-${{ matrix.host }}
-          args: --login-server=https://headscale.cleslie.uk
+          args: --login-server=https://${{ needs.plan.outputs.headscale_host }}
 
       - name: Deploy ${{ matrix.host }}
         run: nix run .#deploy -- --remote-build .#${{ matrix.host }}

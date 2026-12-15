@@ -5,13 +5,6 @@
 }:
 let
   caddyModule = config.flake.modules.nixos.caddy;
-
-  # Mesh-wide settings shared by every host. Hosts only override these when
-  # deliberately joining a different Headscale instance.
-  mesh = {
-    headscaleHost = "headscale.cleslie.uk";
-    baseDomain = "net.cleslie.uk";
-  };
 in
 {
   flake.modules.nixos.headscale =
@@ -34,13 +27,13 @@ in
       options.olympia.headscale = {
         host = lib.mkOption {
           type = lib.types.str;
-          default = mesh.headscaleHost;
+          default = config.olympia.mesh.headscaleHost;
           description = "Public hostname used by Headscale.";
         };
 
         baseDomain = lib.mkOption {
           type = lib.types.str;
-          default = mesh.baseDomain;
+          default = config.olympia.mesh.baseDomain;
           description = "MagicDNS base domain.";
         };
 
@@ -87,7 +80,7 @@ in
               };
 
               prefixes = {
-                v4 = "100.64.0.0/10";
+                v4 = config.olympia.mesh.tailnetCidr;
               };
 
               dns = {
@@ -163,7 +156,7 @@ in
 
         loginServer = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
-          default = "https://${mesh.headscaleHost}";
+          default = "https://${config.olympia.mesh.headscaleHost}";
           description = "Coordination server URL. Defaults to the shared Headscale host; set to null to use Tailscale's hosted service.";
         };
 

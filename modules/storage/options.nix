@@ -3,6 +3,18 @@ _:
 {
   flake.modules.nixos.storage-options = { lib, ... }: {
     options.olympia.storage = {
+      mediaPath = lib.mkOption {
+        type = lib.types.str;
+        default = "/tank/media";
+        description = "Mount point of the shared media dataset on the NFS server.";
+      };
+
+      mediaMount = lib.mkOption {
+        type = lib.types.str;
+        default = "/media";
+        description = "Mount point used to access the shared media tree.";
+      };
+
       disks = lib.mkOption {
         default = { };
         type = lib.types.attrsOf (

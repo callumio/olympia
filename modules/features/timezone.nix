@@ -2,6 +2,6 @@
 
 {
   flake.modules.nixos.timezone = _: {
-    time.hardwareClockInLocalTime = lib.mkDefault false;
+    time.timeZone = lib.mkDefault "Europe/London";
   };
 }

@@ -13,7 +13,7 @@ _:
         hostname = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
           default = null;
-          description = "SSH hostname used by deploy-rs. Defaults to the host attribute name.";
+          description = "SSH hostname used by deploy-rs. Defaults to <host>.<olympia.mesh.baseDomain>.";
         };
 
         user = lib.mkOption {
@@ -30,7 +30,10 @@ _:
 
         sshOpts = lib.mkOption {
           type = lib.types.listOf lib.types.str;
-          default = [ ];
+          default = [
+            "-o"
+            "StrictHostKeyChecking=accept-new"
+          ];
           description = "Extra options passed to ssh by deploy-rs.";
         };
       };

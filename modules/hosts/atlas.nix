@@ -11,6 +11,7 @@ in
         modules.base
         modules.core
         modules.ssh
+        modules.admin-user
         modules.tailscale
         modules.nixarr
         modules.nfs
@@ -19,7 +20,6 @@ in
       ];
 
       networking.hostId = "3b879400";
-      time.timeZone = "Europe/London";
 
       boot.loader.grub = {
         enable = true;
@@ -50,7 +50,7 @@ in
           web = {
             # Firewall keeps this on the tailnet; hermes is the only client.
             ip_address = "0.0.0.0";
-            port = 5030;
+            port = config.olympia.ports.slskd;
             url_base = "/slskd";
             https.disabled = true;
 
@@ -59,11 +59,11 @@ in
           };
 
           directories = {
-            downloads = "/media/slskd/downloading";
-            incomplete = "/media/slskd/incomplete";
+            downloads = "${config.olympia.storage.mediaMount}/slskd/downloading";
+            incomplete = "${config.olympia.storage.mediaMount}/slskd/incomplete";
           };
 
-          shares.directories = [ "/media/library/music" ];
+          shares.directories = [ "${config.olympia.storage.mediaMount}/library/music" ];
           remote_file_management = true;
 
           soulseek.listen_port = 50300;
@@ -72,25 +72,25 @@ in
 
       # Expose /tank/media under /media on atlas too, so slskd reports the
       # same paths that hermes sees through the NFS mount.
-      fileSystems."/media" = {
-        device = "/tank/media";
+      fileSystems.${config.olympia.storage.mediaMount} = {
+        device = config.olympia.storage.mediaPath;
         fsType = "none";
         options = [
           "bind"
           "nofail"
         ];
-        depends = [ "/tank/media" ];
+        depends = [ config.olympia.storage.mediaPath ];
       };
 
       systemd.services.slskd.unitConfig.RequiresMountsFor = [
-        "/tank/media"
-        "/media"
+        config.olympia.storage.mediaPath
+        config.olympia.storage.mediaMount
       ];
 
       # The upstream module builds a nested list for ReadOnlyPaths, which
       # systemd cannot render.
       systemd.services.slskd.serviceConfig.ReadOnlyPaths = lib.mkForce [
-        "/media/library/music"
+        "${config.olympia.storage.mediaMount}/library/music"
       ];
 
       # slskd's default umask creates 0755 album folders, so the media group
@@ -98,30 +98,15 @@ in
       # hermes is squashed to gid 169 by the export.
       systemd.services.slskd.serviceConfig.UMask = "0002";
 
-      networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 5030 ];
+      networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ config.olympia.ports.slskd ];
 
       environment.persistence.${config.olympia.persistencePath}.directories = [
         "/var/lib/slskd"
       ];
 
-      olympia.admins.admin = {
-        description = "Admin user";
-        extraGroups = [ "wheel" ];
-        opensshKeys = [
-          "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHW89GwFXo01iKQKY6NVRTN61/1SIoYhN3sAo18hLY17 ssh@cleslie.uk"
-        ];
-        passwordFile = ../../secrets/atlas-admin-pw.age;
-      };
+      olympia.admins.admin.passwordFile = ../../secrets/atlas-admin-pw.age;
 
-      olympia.deploy = {
-        enable = true;
-        hostname = "atlas.net.cleslie.uk";
-        publicKeys = [ ];
-        sshOpts = [
-          "-o"
-          "StrictHostKeyChecking=accept-new"
-        ];
-      };
+      olympia.deploy.enable = true;
 
       olympia.storage = {
         disks = {
@@ -156,7 +141,7 @@ in
 
             datasets = {
               media = {
-                mountpoint = "/tank/media";
+                mountpoint = config.olympia.storage.mediaPath;
                 options = {
                   recordsize = "1M";
                   compression = "lz4";

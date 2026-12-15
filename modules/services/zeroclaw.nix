@@ -13,18 +13,19 @@ in
     }:
     let
       cfg = config.olympia.zeroclaw;
-      # zeroclawPackage = inputs.zeroclaw.packages.${pkgs.stdenv.hostPlatform.system}.zeroclaw;
-      zeroclawPackage = inputs.zeroclaw.packages.aarch64-linux.zeroclaw.overrideAttrs (old: {
-        buildInputs = (old.buildInputs or [ ]) ++ [
-          pkgs.aws-lc
-          pkgs.sqlite
-        ];
-        nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.pkg-config ];
-        env = (old.env or { }) // {
-          CARGO_PROFILE_RELEASE_LTO = "off";
-          CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16";
-        };
-      });
+      zeroclawPackage =
+        inputs.zeroclaw.packages.${pkgs.stdenv.hostPlatform.system}.zeroclaw.overrideAttrs
+          (old: {
+            buildInputs = (old.buildInputs or [ ]) ++ [
+              pkgs.aws-lc
+              pkgs.sqlite
+            ];
+            nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.pkg-config ];
+            env = (old.env or { }) // {
+              CARGO_PROFILE_RELEASE_LTO = "off";
+              CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16";
+            };
+          });
       dataDir = "/var/lib/zeroclaw-${cfg.name}";
       instanceUser = "zeroclaw-${cfg.name}";
     in

@@ -9,7 +9,10 @@ in
 {
   flake.deploy.nodes = builtins.mapAttrs (name: host: {
     hostname =
-      if host.config.olympia.deploy.hostname != null then host.config.olympia.deploy.hostname else name;
+      if host.config.olympia.deploy.hostname != null then
+        host.config.olympia.deploy.hostname
+      else
+        "${name}.${host.config.olympia.mesh.baseDomain}";
 
     profiles.system = {
       user = "root";

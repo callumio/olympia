@@ -68,7 +68,7 @@ Guidelines:
 - Use `lib.mkDefault` for values a host may want to override.
 - Use `lib.mkIf` for conditional config.
 - Do not add a global namespace like `mySystem`. Keep feature options with the feature.
-- `base` is imported by every host, so `age.secrets`, `olympia.persistencePath`, and `olympia.secretsDir` are available to feature modules. `environment.persistence` is only available if the host imports `modules.impermanent`; guard it if the module may run on a non-impermanent host.
+- `base` is imported by every host, so `age.secrets` and `olympia.persistencePath` are available to feature modules. `environment.persistence` is only available if the host imports `modules.impermanent`; guard it if the module may run on a non-impermanent host.
 
 ---
 
@@ -133,13 +133,8 @@ in
       ];
 
       networking.hostId = "........";
-      time.timeZone = "Europe/London";
 
-      olympia.deploy = {
-        enable = true;
-        hostname = "<name>";
-        publicKeys = [ ];
-      };
+      olympia.deploy.enable = true;
     };
   };
 }

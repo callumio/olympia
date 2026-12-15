@@ -72,19 +72,16 @@ olympia.tailscale = {
   ssh = true;
 };
 
-olympia.deploy = {
-  enable = true;
-  hostname = "heimdall.net.cleslie.uk";
-  publicKeys = [ ];
-  sshOpts = [ "-o" "StrictHostKeyChecking=accept-new" ];
-};
+olympia.deploy.enable = true;
 ```
 
 `olympia.tailscale.loginServer`, `olympia.headscale.host`, and
 `olympia.headscale.baseDomain` default to the mesh-wide values in
-`modules/features/mesh.nix`, so hosts only override them when joining a
+`modules/features/network.nix`, so hosts only override them when joining a
 different Headscale instance. Set `loginServer = null` to use Tailscale's
-hosted service instead.
+hosted service instead. The deploy hostname defaults to
+`<host>.<olympia.mesh.baseDomain>`, and `olympia.deploy.sshOpts` defaults to
+non-interactive host-key checking.
 
 `olympia.tailscale.ssh` adds `--ssh` to `tailscale up`. NixOS only applies
 `extraUpFlags` when `authKeyFile` is set, so that option requires an auth key.

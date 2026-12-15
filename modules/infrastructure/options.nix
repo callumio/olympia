@@ -9,11 +9,6 @@ _:
         description = "Mount point used for persistent state.";
       };
 
-      secretsDir = lib.mkOption {
-        type = lib.types.path;
-        default = ../../secrets;
-        description = "Directory containing agenix secret files.";
-      };
     };
   };
 }

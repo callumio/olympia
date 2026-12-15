@@ -1,29 +1,6 @@
 { config, ... }:
 let
   modules = config.flake.modules.nixos;
-
-  # NFSv4 paths are relative to the server's fsid=0 root (/srv/nfs on atlas),
-  # so the client mounts :/media, not the server-side path. Atlas' LAN address
-  # is 192.168.4.44.
-  nfsMount =
-    {
-      share,
-      options,
-    }:
-    {
-      device = "192.168.4.44:${share}";
-      fsType = "nfs4";
-      options = [
-        "_netdev"
-        "nofail"
-        "noatime"
-        "nosuid"
-        "nodev"
-        "noexec"
-        "x-systemd.automount"
-      ]
-      ++ options;
-    };
 in
 {
   hosts.hermes = {
@@ -36,11 +13,35 @@ in
         pkgs,
         ...
       }:
+      let
+        # NFSv4 paths are relative to the server's fsid=0 root (/srv/nfs on
+        # atlas), so the client mounts :/media, not the server-side path.
+        nfsMount =
+          {
+            share,
+            options,
+          }:
+          {
+            device = "${config.olympia.lan.atlasAddress}:${share}";
+            fsType = "nfs4";
+            options = [
+              "_netdev"
+              "nofail"
+              "noatime"
+              "nosuid"
+              "nodev"
+              "noexec"
+              "x-systemd.automount"
+            ]
+            ++ options;
+          };
+      in
       {
         imports = [
           modules.base
           modules.core
           modules.ssh
+          modules.admin-user
           modules.zfs
           modules.impermanent
           modules.tailscale
@@ -51,7 +52,6 @@ in
         ];
 
         networking.hostId = "7d2a9c41";
-        time.timeZone = "Europe/London";
 
         boot = {
           initrd.availableKernelModules = [
@@ -74,21 +74,13 @@ in
           authKeyFile = ../../secrets/tailscale-auth-bootstrap-key.age;
           ssh = true;
         };
-        olympia.deploy = {
-          enable = true;
-          hostname = "hermes.net.cleslie.uk";
-          publicKeys = [ ];
-          sshOpts = [
-            "-o"
-            "StrictHostKeyChecking=accept-new"
-          ];
-        };
+        olympia.deploy.enable = true;
 
         # atlas exports /tank/media at /media read-write. Aurral runs on
         # hermes and needs to write its music library and remove imported
         # slskd downloads, so this uses a hard mount rather than the previous
         # read-only soft mount.
-        fileSystems."/media" = nfsMount {
+        fileSystems.${config.olympia.storage.mediaMount} = nfsMount {
           share = "/media";
           options = [
             "rw"
@@ -165,7 +157,7 @@ in
         networking.firewall = {
           allowedTCPPorts = [
             3483 # slimproto
-            9000 # Webui
+            config.olympia.ports.slimserver # Webui
             9090
           ];
           allowedUDPPorts = [ 3483 ]; # slimproto discovery
@@ -201,12 +193,12 @@ in
             }
           );
           environment = {
-            LIBRARY_FOLDER = "/media/library/music";
-            FILE_BROWSE_ROOTS = "/media/library/music";
+            LIBRARY_FOLDER = "${config.olympia.storage.mediaMount}/library/music";
+            FILE_BROWSE_ROOTS = "${config.olympia.storage.mediaMount}/library/music";
             TRUST_PROXY = "true";
           };
 
-          directories = [ "/media/slskd/downloading" ];
+          directories = [ "${config.olympia.storage.mediaMount}/slskd/downloading" ];
         };
 
         # The library is managed by atlas; do not try to chown the NFS mount
@@ -214,41 +206,29 @@ in
         systemd.tmpfiles.settings."10-aurral" = lib.mkForce { };
 
         systemd.services.aurral = {
-          unitConfig.RequiresMountsFor = [ "/media" ];
+          unitConfig.RequiresMountsFor = [ config.olympia.storage.mediaMount ];
 
           # Keep library files readable through NFS.
           serviceConfig.UMask = lib.mkForce "0022";
         };
 
-        networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 3001 ];
+        networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ config.olympia.ports.aurral ];
 
-        services.caddy.virtualHosts."watch.cleslie.uk".extraConfig = ''
-          reverse_proxy 127.0.0.1:8096 {
-            flush_interval -1
-          }
-        '';
+        olympia.jellyfin.host = "watch.${config.olympia.mesh.publicDomain}";
 
-        services.caddy.virtualHosts."music.cleslie.uk".extraConfig = ''
-          reverse_proxy 127.0.0.1:3001
+        services.caddy.virtualHosts."music.${config.olympia.mesh.publicDomain}".extraConfig = ''
+          reverse_proxy 127.0.0.1:${toString config.olympia.ports.aurral}
         '';
 
         environment.persistence.${config.olympia.persistencePath}.directories = [
-          "/var/lib/caddy"
           "/var/lib/aurral"
           "/var/lib/slimserver"
         ];
 
-        olympia.seerr.host = "request.cleslie.uk";
-        olympia.vaultwarden.host = "vaultwarden.cleslie.uk";
+        olympia.seerr.host = "request.${config.olympia.mesh.publicDomain}";
+        olympia.vaultwarden.host = "vaultwarden.${config.olympia.mesh.publicDomain}";
 
-        olympia.admins.admin = {
-          description = "Admin user";
-          extraGroups = [ "wheel" ];
-          opensshKeys = [
-            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHW89GwFXo01iKQKY6NVRTN61/1SIoYhN3sAo18hLY17 ssh@cleslie.uk"
-          ];
-          passwordFile = ../../secrets/hermes-admin-pw.age;
-        };
+        olympia.admins.admin.passwordFile = ../../secrets/hermes-admin-pw.age;
 
         olympia.storage = {
           disks.boot = {

@@ -10,6 +10,9 @@
       # qBittorrent's internal API lives on the VPN namespace bridge when
       # confinement is enabled, and on localhost otherwise.
       qbitHost = if config.nixarr.qbittorrent.vpn.enable then "192.168.15.1" else "127.0.0.1";
+
+      mediaDir = config.olympia.storage.mediaPath;
+      stateDir = "${config.olympia.persistencePath}/nixarr";
     in
     {
       imports = [
@@ -20,8 +23,7 @@
         enable = true;
 
         # Media and persistent state live on the tank/persist datasets.
-        mediaDir = "/tank/media";
-        stateDir = "/persist/nixarr";
+        inherit mediaDir stateDir;
 
         vpn = {
           enable = true;
@@ -184,7 +186,7 @@
       };
 
       systemd.tmpfiles.rules = [
-        "d /persist/nixarr 0755 root root - -"
+        "d ${stateDir} 0755 root root - -"
       ];
 
       # Nixarr's tmpfiles rules can run before the tank/media dataset is
@@ -200,44 +202,44 @@
           "bazarr.service"
           "slskd.service"
         ];
-        unitConfig.RequiresMountsFor = [ "/tank/media" ];
+        unitConfig.RequiresMountsFor = [ mediaDir ];
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;
         };
         script = ''
           ${pkgs.coreutils}/bin/install -d -o root -g media -m 2775 \
-            /tank/media \
-            /tank/media/library \
-            /tank/media/library/shows \
-            /tank/media/library/movies
+            ${mediaDir} \
+            ${mediaDir}/library \
+            ${mediaDir}/library/shows \
+            ${mediaDir}/library/movies
           ${pkgs.coreutils}/bin/install -d -o root -g media -m 0775 \
-            /tank/media/library/music
+            ${mediaDir}/library/music
 
           for dir in \
-            /tank/media/qbittorrent \
-            /tank/media/qbittorrent/.incomplete \
-            /tank/media/qbittorrent/.watch \
-            /tank/media/qbittorrent/manual \
-            /tank/media/qbittorrent/radarr \
-            /tank/media/qbittorrent/sonarr \
-            /tank/media/qbittorrent/shelfmark; do
+            ${mediaDir}/qbittorrent \
+            ${mediaDir}/qbittorrent/.incomplete \
+            ${mediaDir}/qbittorrent/.watch \
+            ${mediaDir}/qbittorrent/manual \
+            ${mediaDir}/qbittorrent/radarr \
+            ${mediaDir}/qbittorrent/sonarr \
+            ${mediaDir}/qbittorrent/shelfmark; do
             ${pkgs.coreutils}/bin/install -d -o qbittorrent -g media -m 2775 "$dir"
           done
 
           ${pkgs.coreutils}/bin/install -d -o slskd -g media -m 2775 \
-            /tank/media/slskd \
-            /tank/media/slskd/downloading \
-            /tank/media/slskd/incomplete
+            ${mediaDir}/slskd \
+            ${mediaDir}/slskd/downloading \
+            ${mediaDir}/slskd/incomplete
 
           # slskd previously created 0755 folders, which left the media group
           # unable to delete imported downloads over NFS. Repair existing
           # entries; new ones use slskd's 0002 umask.
-          ${pkgs.findutils}/bin/find /tank/media/slskd \
+          ${pkgs.findutils}/bin/find ${mediaDir}/slskd \
             -exec chgrp media {} +
-          ${pkgs.findutils}/bin/find /tank/media/slskd \
+          ${pkgs.findutils}/bin/find ${mediaDir}/slskd \
             -type d -exec chmod g+rwxs {} +
-          ${pkgs.findutils}/bin/find /tank/media/slskd \
+          ${pkgs.findutils}/bin/find ${mediaDir}/slskd \
             -type f -exec chmod g+rw {} +
         '';
       };
@@ -257,11 +259,11 @@
       # Nixarr's private web UIs. qBittorrent's own WebUI stays internal to
       # 127.0.0.1:8085; users get qui on 5252.
       networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
-        8989 # Sonarr
-        7878 # Radarr
-        9696 # Prowlarr
-        6767 # Bazarr
-        5252 # qui
+        config.olympia.ports.sonarr # Sonarr
+        config.olympia.ports.radarr # Radarr
+        config.olympia.ports.prowlarr # Prowlarr
+        config.olympia.ports.bazarr # Bazarr
+        config.olympia.ports.qui # qui
       ];
     };
 }
