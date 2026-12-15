@@ -1,11 +1,8 @@
-_:
-
-{
+_: {
   flake.modules.nixos.aurral =
     {
       config,
       lib,
-      pkgs,
       ...
     }:
     let
@@ -17,33 +14,6 @@ _:
         services.aurral = {
           enable = true;
           inherit (svc) port;
-
-          # Temporary pin while the upstream package catches up.
-          package = pkgs.aurral.overrideAttrs (
-            finalAttrs: old: {
-              version = "3.3.0";
-              src = pkgs.fetchFromGitHub {
-                owner = "lklynet";
-                repo = "aurral";
-                tag = "v${finalAttrs.version}";
-                hash = "sha256-h4NAuIJuEVSEJH/4t0CnRVOrLuQy/mqDdp+lOABPm7w=";
-              };
-              postPatch = ''
-                substituteInPlace package.json \
-                  --replace-fail '"node": "26.13.x"' '"node": "26.x"'
-              '';
-              preCheck = ''
-                rm .tests/download/managed-slskd.test.ts
-              '';
-              pnpmDeps = old.pnpmDeps.overrideAttrs {
-                postPatch = ''
-                  substituteInPlace package.json \
-                        --replace-fail '"node": "26.13.x"' '"node": "26.x"'
-                '';
-                outputHash = "sha256-p8OvZB8YnJ8Ne5Ws9JcHd7Ze5OC6aFAgxzu04i10XYI=";
-              };
-            }
-          );
 
           environment = {
             LIBRARY_FOLDER = "${mediaMount}/library/music";
