@@ -10,33 +10,6 @@
       # qBittorrent's internal API lives on the VPN namespace bridge when
       # confinement is enabled, and on localhost otherwise.
       qbitHost = if config.nixarr.qbittorrent.vpn.enable then "192.168.15.1" else "127.0.0.1";
-
-      # Bazarr's base URL is only editable through its persisted config file.
-      # Keep it in sync with the subpath Caddy exposes on heimdall.
-      bazarrBaseUrlScript = pkgs.writeText "set-bazarr-base-url.py" ''
-        import os
-        import sys
-        import yaml
-
-        path, base_url = sys.argv[1], sys.argv[2]
-        data = {}
-        if os.path.exists(path):
-            with open(path, encoding="utf-8") as f:
-                data = yaml.safe_load(f) or {}
-
-        general = data.get("general")
-        if not isinstance(general, dict):
-            general = {}
-            data["general"] = general
-
-        if general.get("base_url") != base_url:
-            general["base_url"] = base_url
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8") as f:
-                yaml.safe_dump(data, f, sort_keys=False)
-      '';
-
-      bazarrPython = pkgs.python3.withPackages (ps: [ ps.pyyaml ]);
     in
     {
       imports = [
@@ -199,13 +172,13 @@
       services.radarr.settings.server.urlBase = "/radarr";
       services.prowlarr.settings.server.urlBase = "/prowlarr";
 
-      # Bazarr only reads its base URL from config.yaml.
-      systemd.services.bazarr.preStart = ''
-        ${bazarrPython}/bin/python ${bazarrBaseUrlScript} \
-          ${config.nixarr.bazarr.stateDir}/config/config.yaml /bazarr
-      '';
+      # Bazarr reads config through Dynaconf, which lets DYNACONF_* env vars
+      # override the persisted config.yaml without mutating it.
+      systemd.services.bazarr.environment = lib.mkIf config.nixarr.bazarr.enable {
+        DYNACONF_GENERAL__BASE_URL = "/bazarr";
+      };
 
-      # qui supports a configurable base URL; keep it under /qui/.
+      # qui supports a configurable base URL via its own env prefix.
       systemd.services.qui.environment = lib.mkIf config.nixarr.qbittorrent.qui.enable {
         QUI__BASE_URL = "/qui/";
       };
