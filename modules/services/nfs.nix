@@ -5,30 +5,28 @@ _:
     { config, lib, ... }:
     let
       cfg = config.olympia.nfs;
+      exportRoot = config.olympia.storage.nfsExportRoot;
+      mediaExportPath = "${exportRoot}/${config.olympia.storage.nfsMediaExport}";
     in
     {
       options.olympia.nfs = {
         squashUid = lib.mkOption {
           type = lib.types.int;
-          default = 1000;
-          description = "UID that NFS clients are squashed to.";
+          default = config.users.users.admin.uid;
+          description = "UID that NFS clients are squashed to. Defaults to the admin user's UID.";
         };
 
         squashGid = lib.mkOption {
           type = lib.types.int;
-          default = 169;
-          description = "GID that NFS clients are squashed to.";
+          default = config.users.groups.media.gid;
+          description = "GID that NFS clients are squashed to. Defaults to the media group's GID.";
         };
       };
 
       config = {
-        # NFSv4 pseudo-root. The client sees /media; the bind mount keeps the
-        # public export tree separate from /tank/backup.
-        # /media is the tank/media root, so /media/library holds the library and
-        # /media/slskd holds slskd's downloads for Aurral on hermes. qBittorrent's
-        # download area is also under /media, but hermes only accesses it when
-        # explicitly configured.
-        fileSystems."/srv/nfs/media" = {
+        # NFSv4 pseudo-root and its media child. The bind mount keeps the public
+        # export tree separate from the backup dataset.
+        fileSystems.${mediaExportPath} = {
           device = config.olympia.storage.mediaPath;
           fsType = "none";
           options = [
@@ -42,11 +40,10 @@ _:
           enable = true;
           createMountPoints = true;
 
-          # Hermes writes as the atlas media group (169) so Aurral can manage the
-          # library and clean up slskd's downloads. Exposed both on the tailnet
-          # and over the LAN, where atlas is 192.168.4.44.
+          # Clients write as the media group so Aurral can manage the library
+          # and clean up slskd's downloads. Exposed on both the tailnet and LAN.
           exports = {
-            "/srv/nfs" = {
+            ${exportRoot} = {
               "${config.olympia.mesh.tailnetCidr}" = [
                 "ro"
                 "fsid=0"
@@ -61,7 +58,7 @@ _:
               ];
             };
 
-            "/srv/nfs/media" = {
+            ${mediaExportPath} = {
               "${config.olympia.mesh.tailnetCidr}" = [
                 "rw"
                 "nohide"

@@ -15,6 +15,18 @@ _:
         description = "Mount point used to access the shared media tree.";
       };
 
+      nfsExportRoot = lib.mkOption {
+        type = lib.types.str;
+        default = "/srv/nfs";
+        description = "NFSv4 pseudo-root exported by the media server.";
+      };
+
+      nfsMediaExport = lib.mkOption {
+        type = lib.types.str;
+        default = "media";
+        description = "Name of the media export below the NFSv4 pseudo-root.";
+      };
+
       disks = lib.mkOption {
         default = { };
         type = lib.types.attrsOf (

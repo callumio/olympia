@@ -1,11 +1,7 @@
 {
-  config,
   inputs,
   ...
 }:
-let
-  caddyModule = config.flake.modules.nixos.caddy;
-in
 {
   flake.modules.nixos.headscale =
     {
@@ -104,7 +100,6 @@ in
     in
     {
       imports = [
-        caddyModule
         inputs.forge.nixosModules.hetm
       ];
 
@@ -149,6 +144,8 @@ in
       config = lib.mkMerge [
         {
           environment.etc."headscale/policy.hujson".source = policyFile;
+
+          olympia.persistence.directories = [ "/var/lib/headscale" ];
 
           services.headscale = {
             enable = true;
@@ -206,11 +203,6 @@ in
             '';
           };
         }
-        (lib.optionalAttrs (options.environment ? persistence) {
-          environment.persistence.${config.olympia.persistencePath}.directories = [
-            "/var/lib/headscale"
-          ];
-        })
         (lib.optionalAttrs (options ? olympia.homepage) {
           olympia.homepage.entries = {
             ${cfg.host}.enable = false;
@@ -224,7 +216,6 @@ in
     {
       config,
       lib,
-      options,
       ...
     }:
     let
@@ -268,6 +259,8 @@ in
             message = "olympia.tailscale.ssh requires olympia.tailscale.authKeyFile, because NixOS only applies extraUpFlags during auth-key login.";
           };
 
+          olympia.persistence.directories = [ "/var/lib/tailscale" ];
+
           age.secrets.tailscale-auth-key = lib.mkIf (cfg.authKeyFile != null) {
             file = cfg.authKeyFile;
           };
@@ -287,11 +280,6 @@ in
             extraSetFlags = [ "--accept-dns=${lib.boolToString cfg.acceptDns}" ];
           };
         }
-        (lib.optionalAttrs (options.environment ? persistence) {
-          environment.persistence.${config.olympia.persistencePath}.directories = [
-            "/var/lib/tailscale"
-          ];
-        })
       ];
     };
 }

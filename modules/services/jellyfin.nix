@@ -1,22 +1,16 @@
-{ config, ... }:
+_:
 
-let
-  caddyModule = config.flake.modules.nixos.caddy;
-in
 {
   flake.modules.nixos.jellyfin =
     {
       config,
       lib,
-      options,
       ...
     }:
     let
       cfg = config.olympia.jellyfin;
     in
     {
-      imports = [ caddyModule ];
-
       options.olympia.jellyfin = {
         host = lib.mkOption {
           type = lib.types.str;
@@ -46,12 +40,9 @@ in
               flush_interval -1
             }
           '';
+
+          olympia.persistence.directories = [ "/var/lib/jellyfin" ];
         }
-        (lib.optionalAttrs (options.environment ? persistence) {
-          environment.persistence.${config.olympia.persistencePath}.directories = [
-            "/var/lib/jellyfin"
-          ];
-        })
       ];
     };
 }

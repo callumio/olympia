@@ -28,6 +28,12 @@ _:
                 default = [ ];
               };
 
+              uid = lib.mkOption {
+                type = lib.types.nullOr lib.types.int;
+                default = null;
+                description = "Explicit UID; null lets NixOS allocate one.";
+              };
+
               passwordFile = lib.mkOption {
                 type = lib.types.nullOr lib.types.path;
                 default = null;
@@ -62,6 +68,9 @@ _:
           }
           // lib.optionalAttrs (user.passwordFile != null) {
             hashedPasswordFile = config.age.secrets.${secretName username}.path;
+          }
+          // lib.optionalAttrs (user.uid != null) {
+            inherit (user) uid;
           }
         ) cfg;
       };

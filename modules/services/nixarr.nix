@@ -199,9 +199,9 @@
         "d ${stateDir} 0755 root root - -"
       ];
 
-      # Nixarr's tmpfiles rules can run before the tank/media dataset is
-      # mounted, so the real dataset may not get the library directories (or
-      # may still have old ownership). Recreate them after the mount instead.
+      # Nixarr's tmpfiles rules can run before the media dataset is mounted,
+      # so the real dataset may not get the library directories (or may still
+      # have old ownership). Recreate them after the mount instead.
       systemd.services.nixarr-media-library = {
         description = "Ensure nixarr media library permissions";
         wantedBy = [ "multi-user.target" ];

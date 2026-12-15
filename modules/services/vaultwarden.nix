@@ -1,13 +1,10 @@
-{ config, ... }:
-let
-  caddyModule = config.flake.modules.nixos.caddy;
-in
+_:
+
 {
   flake.modules.nixos.vaultwarden =
     {
       config,
       lib,
-      options,
       ...
     }:
     let
@@ -15,8 +12,6 @@ in
       port = config.services.vaultwarden.config.ROCKET_PORT;
     in
     {
-      imports = [ caddyModule ];
-
       options.olympia.vaultwarden = {
         host = lib.mkOption {
           type = lib.types.str;
@@ -52,12 +47,9 @@ in
               header_up X-Real-IP {remote_host}
             }
           '';
+
+          olympia.persistence.directories = [ "/var/lib/vaultwarden" ];
         }
-        (lib.optionalAttrs (options.environment ? persistence) {
-          environment.persistence.${config.olympia.persistencePath}.directories = [
-            "/var/lib/vaultwarden"
-          ];
-        })
       ];
     };
 }

@@ -70,8 +70,8 @@ in
         };
       };
 
-      # Expose /tank/media under /media on atlas too, so slskd reports the
-      # same paths that hermes sees through the NFS mount.
+      # Expose the media dataset at the shared mount path on atlas too, so
+      # slskd reports the same paths that hermes sees through the NFS mount.
       fileSystems.${config.olympia.storage.mediaMount} = {
         device = config.olympia.storage.mediaPath;
         fsType = "none";
@@ -100,9 +100,7 @@ in
 
       networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ config.olympia.ports.slskd ];
 
-      environment.persistence.${config.olympia.persistencePath}.directories = [
-        "/var/lib/slskd"
-      ];
+      olympia.persistence.directories = [ "/var/lib/slskd" ];
 
       olympia.admins.admin.passwordFile = ../../secrets/atlas-admin-pw.age;
 

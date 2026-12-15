@@ -14,8 +14,8 @@ in
         ...
       }:
       let
-        # NFSv4 paths are relative to the server's fsid=0 root (/srv/nfs on
-        # atlas), so the client mounts :/media, not the server-side path.
+        # NFSv4 paths are relative to the server's fsid=0 root, so the client
+        # mounts the export name rather than the server-side filesystem path.
         nfsMount =
           {
             share,
@@ -46,6 +46,7 @@ in
           modules.impermanent
           modules.tailscale
           modules.caddy
+          modules.aurral
           modules.jellyfin
           modules.seerr
           modules.vaultwarden
@@ -76,12 +77,11 @@ in
         };
         olympia.deploy.enable = true;
 
-        # atlas exports /tank/media at /media read-write. Aurral runs on
-        # hermes and needs to write its music library and remove imported
-        # slskd downloads, so this uses a hard mount rather than the previous
-        # read-only soft mount.
+        # atlas exports the media tree read-write. Aurral runs on hermes and
+        # needs to write its music library and remove imported slskd downloads,
+        # so this uses a hard mount rather than a read-only soft mount.
         fileSystems.${config.olympia.storage.mediaMount} = nfsMount {
-          share = "/media";
+          share = "/${config.olympia.storage.nfsMediaExport}";
           options = [
             "rw"
             "hard"
@@ -154,79 +154,20 @@ in
         ];
 
         services.slimserver.enable = true;
-        networking.firewall = {
-          allowedTCPPorts = [
-            config.olympia.ports.slimserverSlimproto # slimproto
-            config.olympia.ports.slimserver # Webui
-            config.olympia.ports.slimserverCli
-          ];
-          allowedUDPPorts = [
-            config.olympia.ports.slimserverSlimproto # slimproto discovery
-          ];
-        };
 
-        # Aurral writes its library straight into atlas' /media/library/music.
-        # slskd stays on atlas and is reached over the tailnet.
-        services.aurral = {
-          enable = true;
-          port = config.olympia.ports.aurral;
-          package = pkgs.aurral.overrideAttrs (
-            finalAttrs: old: {
-              version = "3.3.0";
-              src = pkgs.fetchFromGitHub {
-                owner = "lklynet";
-                repo = "aurral";
-                tag = "v${finalAttrs.version}";
-                hash = "sha256-h4NAuIJuEVSEJH/4t0CnRVOrLuQy/mqDdp+lOABPm7w=";
-              };
-              postPatch = ''
-                substituteInPlace package.json \
-                  --replace-fail '"node": "26.13.x"' '"node": "26.x"'
-              '';
-              preCheck = ''
-                rm .tests/download/managed-slskd.test.ts
-              '';
-              pnpmDeps = old.pnpmDeps.overrideAttrs {
-                postPatch = ''
-                  substituteInPlace package.json \
-                        --replace-fail '"node": "26.13.x"' '"node": "26.x"'
-                '';
-                outputHash = "sha256-p8OvZB8YnJ8Ne5Ws9JcHd7Ze5OC6aFAgxzu04i10XYI=";
-              };
-            }
-          );
-          environment = {
-            LIBRARY_FOLDER = "${config.olympia.storage.mediaMount}/library/music";
-            FILE_BROWSE_ROOTS = "${config.olympia.storage.mediaMount}/library/music";
-            TRUST_PROXY = "true";
-          };
-
-          directories = [ "${config.olympia.storage.mediaMount}/slskd/downloading" ];
-        };
-
-        # The library is managed by atlas; do not try to chown the NFS mount
-        # from hermes.
-        systemd.tmpfiles.settings."10-aurral" = lib.mkForce { };
-
-        systemd.services.aurral = {
-          unitConfig.RequiresMountsFor = [ config.olympia.storage.mediaMount ];
-
-          # Keep library files readable through NFS.
-          serviceConfig.UMask = lib.mkForce "0022";
-        };
-
-        networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ config.olympia.ports.aurral ];
-
-        olympia.jellyfin.host = "watch.${config.olympia.mesh.publicDomain}";
-
-        services.caddy.virtualHosts."music.${config.olympia.mesh.publicDomain}".extraConfig = ''
-          reverse_proxy 127.0.0.1:${toString config.olympia.ports.aurral}
+        # Slimserver is LAN-only. The host firewall uses the iptables backend,
+        # so accept its ports only from the LAN CIDR instead of all interfaces.
+        networking.firewall.extraCommands = ''
+          iptables -w -A nixos-fw -s ${config.olympia.lan.cidr} -p tcp --dport ${toString config.olympia.ports.slimserverSlimproto} -j nixos-fw-accept
+          iptables -w -A nixos-fw -s ${config.olympia.lan.cidr} -p tcp --dport ${toString config.olympia.ports.slimserver} -j nixos-fw-accept
+          iptables -w -A nixos-fw -s ${config.olympia.lan.cidr} -p tcp --dport ${toString config.olympia.ports.slimserverCli} -j nixos-fw-accept
+          iptables -w -A nixos-fw -s ${config.olympia.lan.cidr} -p udp --dport ${toString config.olympia.ports.slimserverSlimproto} -j nixos-fw-accept
         '';
 
-        environment.persistence.${config.olympia.persistencePath}.directories = [
-          "/var/lib/aurral"
-          "/var/lib/slimserver"
-        ];
+        olympia.aurral.host = "music.${config.olympia.mesh.publicDomain}";
+        olympia.jellyfin.host = "watch.${config.olympia.mesh.publicDomain}";
+
+        olympia.persistence.directories = [ "/var/lib/slimserver" ];
 
         olympia.seerr.host = "request.${config.olympia.mesh.publicDomain}";
         olympia.vaultwarden.host = "vaultwarden.${config.olympia.mesh.publicDomain}";

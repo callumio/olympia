@@ -68,7 +68,7 @@ Guidelines:
 - Use `lib.mkDefault` for values a host may want to override.
 - Use `lib.mkIf` for conditional config.
 - Do not add a global namespace like `mySystem`. Keep feature options with the feature.
-- `base` is imported by every host, so `age.secrets` and `olympia.persistencePath` are available to feature modules. `environment.persistence` is only available if the host imports `modules.impermanent`; guard it if the module may run on a non-impermanent host.
+- `base` is imported by every host, so `age.secrets` and `olympia.persistencePath` are available to feature modules. Use `olympia.persistence.directories` to persist state; it is a no-op when the host does not import `modules.impermanent`.
 
 ---
 
@@ -189,20 +189,19 @@ services.caddy.virtualHosts."service.example.com".extraConfig = ''
 
 This is the simplest option when the service is only used on one host.
 
-**Pattern B — service module owns the vhost.** The service imports Caddy itself and configures the vhost from its own options. This is what `modules/features/mesh.nix` does for Headscale:
+**Pattern B — service module owns the vhost.** The host imports Caddy once;
+the service module adds its own vhost from its options. This is what
+`modules/features/mesh.nix` does for Headscale. Do not import
+`config.flake.modules.nixos.caddy` from the service module: importing it from
+multiple modules duplicates its list-valued config.
 
 ```nix
-{ config, ... }:
+_:
 
-let
-  caddyModule = config.flake.modules.nixos.caddy;
-in
 {
   flake.modules.nixos.myservice = { config, lib, ... }: let
     cfg = config.olympia.myservice;
   in {
-    imports = [ caddyModule ];
-
     options.olympia.myservice = {
       host = lib.mkOption { type = lib.types.str; };
     };
@@ -222,7 +221,7 @@ in
 }
 ```
 
-This keeps the service self-contained and reusable.
+The host must include `modules.caddy` when using this pattern.
 
 ### Caddy notes
 
@@ -232,6 +231,17 @@ This keeps the service self-contained and reusable.
 - Use one vhost key per hostname. Multiple modules can add different hostnames safely, but two modules should not both write `extraConfig` for the same hostname.
 - For internal-only services, skip Caddy and expose them over Tailscale/Headscale instead.
 - `services.caddy.email` is not set by the caddy module. Set it in the host module if you want ACME account emails.
+
+### Ports
+
+Cross-host service ports live in `modules/features/ports.nix` under
+`olympia.ports`. Reference those options from service configuration, firewall
+rules, Caddy proxies, and the generated Headscale ACL instead of repeating
+literals.
+
+Some services do not expose a NixOS port option. For example, Jellyfin and
+slimserver have fixed application ports; their `olympia.ports` entries drive
+the firewall, reverse proxy, and ACL only.
 
 ### Homepage entries
 
@@ -268,29 +278,21 @@ olympia.homepage.entries.grafana = {
 
 ## 4. Persist state
 
-On impermanent hosts, state outside `/persist` is rolled back on boot. Add the service's state directory to the impermanence config:
-
-```nix
-environment.persistence.${config.olympia.persistencePath}.directories = [
-  "/var/lib/myservice"
-];
-```
-
-If the module may also be used on a host that does not import `modules.impermanent`, guard the assignment:
+On impermanent hosts, state outside `/persist` is rolled back on boot. Add the
+service's state directory to the shared helper:
 
 ```nix
 config = {
   services.myservice.enable = true;
-} // lib.optionalAttrs (options.environment ? persistence) {
-  environment.persistence.${config.olympia.persistencePath}.directories = [
-    "/var/lib/myservice"
-  ];
+  olympia.persistence.directories = [ "/var/lib/myservice" ];
 };
 ```
 
-Use `options.environment ? persistence`, not `config.environment ? persistence`. Checking `config` while building config can cause infinite recursion.
+The helper is a no-op when the host does not import `modules.impermanent`, so
+no extra guard is needed. It is defined in
+`modules/infrastructure/options.nix`.
 
-`olympia.persistencePath` defaults to `/persist` and is defined in `modules/infrastructure/options.nix`.
+`olympia.persistencePath` defaults to `/persist`.
 
 ---
 
@@ -343,20 +345,15 @@ Module:
 
 ```nix
 # modules/services/vaultwarden.nix
-{ config, ... }:
+_:
 
-let
-  caddyModule = config.flake.modules.nixos.caddy;
-in
 {
   flake.modules.nixos.vaultwarden =
-    { config, lib, options, ... }:
+    { config, lib, ... }:
     let
       cfg = config.olympia.vaultwarden;
     in
     {
-      imports = [ caddyModule ];
-
       options.olympia.vaultwarden = {
         host = lib.mkOption {
           type = lib.types.str;
@@ -375,20 +372,17 @@ in
 
           config = {
             ROCKET_ADDRESS = "127.0.0.1";
-            ROCKET_PORT = 8222;
+            ROCKET_PORT = config.olympia.ports.vaultwarden;
             DOMAIN = "https://${cfg.host}";
             SIGNUPS_ALLOWED = false;
           };
         };
 
         services.caddy.virtualHosts.${cfg.host}.extraConfig = ''
-          reverse_proxy 127.0.0.1:8222
+          reverse_proxy 127.0.0.1:${toString config.olympia.ports.vaultwarden}
         '';
-      }
-      // lib.optionalAttrs (options.environment ? persistence) {
-        environment.persistence.${config.olympia.persistencePath}.directories = [
-          "/var/lib/vaultwarden"
-        ];
+
+        olympia.persistence.directories = [ "/var/lib/vaultwarden" ];
       };
     };
 }
@@ -401,6 +395,7 @@ imports = [
   modules.base
   modules.core
   modules.ssh
+  modules.caddy
   modules.vaultwarden
   # ...
 ];
@@ -411,7 +406,7 @@ olympia.vaultwarden.host = "vault.example.com";
 This gives you:
 
 - Vaultwarden enabled and bound to localhost.
-- Caddy enabled (via the module import) with a reverse proxy vhost.
+- Caddy enabled by the host import, with a reverse proxy vhost from the service module.
 - The environment file loaded from agenix.
 - `/var/lib/vaultwarden` persisted on impermanent hosts.
 - No manual firewall changes, because Caddy owns ports 80/443.
@@ -450,9 +445,9 @@ Notes:
 - [ ] Native NixOS options used; repo-specific options under `olympia.*`.
 - [ ] Defaults use `lib.mkDefault` where hosts may override.
 - [ ] Module imported by the intended host(s).
-- [ ] Caddy vhost added if the service is public.
+- [ ] Caddy vhost added if the service is public, and `modules.caddy` imported by the host.
 - [ ] Homepage entry named/iconified via `olympia.homepage.entries`, or disabled if the service has no UI.
 - [ ] Service binds to `127.0.0.1` when behind Caddy.
-- [ ] State directory added to `environment.persistence` if the host is impermanent.
+- [ ] State directory added to `olympia.persistence.directories` if the host is impermanent.
 - [ ] Secret added to `secrets/secrets.nix` and encrypted with `agenix`.
 - [ ] `nix fmt`, `nix flake check --no-build`, and a host build all pass.

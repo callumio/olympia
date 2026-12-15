@@ -1,13 +1,10 @@
-{ config, ... }:
-let
-  caddyModule = config.flake.modules.nixos.caddy;
-in
+_:
+
 {
   flake.modules.nixos.homepage =
     {
       config,
       lib,
-      options,
       ...
     }:
     let
@@ -93,10 +90,6 @@ in
       groupedEntries = lib.groupBy (entry: entry.group) entries;
     in
     {
-      imports = [
-        caddyModule
-      ];
-
       options.olympia.homepage = {
         enable = lib.mkOption {
           type = lib.types.bool;
@@ -149,11 +142,8 @@ in
               ${group} = map (entry: entry.value) groupEntries;
             }) groupedEntries;
           };
-        })
-        (lib.mkIf (cfg.enable && (options.environment ? persistence)) {
-          environment.persistence.${config.olympia.persistencePath}.directories = [
-            "/var/lib/private/homepage-dashboard"
-          ];
+
+          olympia.persistence.directories = [ "/var/lib/private/homepage-dashboard" ];
         })
       ];
     };
