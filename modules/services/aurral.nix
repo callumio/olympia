@@ -3,11 +3,14 @@ _: {
     {
       config,
       lib,
+      pkgs,
       ...
     }:
     let
       svc = config.olympia.services.aurral;
       mediaMount = config.olympia.storage.mediaMount;
+      libraryDir = "${mediaMount}/library/music";
+      stagingDir = "${mediaMount}/music_staging";
     in
     {
       config = {
@@ -16,21 +19,31 @@ _: {
           inherit (svc) port;
 
           environment = {
-            LIBRARY_FOLDER = "${mediaMount}/library/music";
-            FILE_BROWSE_ROOTS = "${mediaMount}/library/music";
+            # Aurral downloads into staging; the Organizer plugin moves finished
+            # albums into the beets-managed music library.
+            LIBRARY_FOLDER = stagingDir;
+            FILE_BROWSE_ROOTS = "${stagingDir},${libraryDir}";
             TRUST_PROXY = "true";
           };
 
-          directories = [ "${mediaMount}/slskd/downloading" ];
+          # The Organizer plugin writes into the library folder. It is a
+          # read-only folder in Aurral's settings, so Aurral itself leaves its
+          # files alone while the plugin can still file downloads there.
+          directories = [
+            "${mediaMount}/slskd/downloading"
+            libraryDir
+          ];
+
+          plugins = [ pkgs.aurralPlugins.organizer ];
         };
 
-        # The library is managed by atlas; do not try to chown the NFS mount.
+        # The library is managed on atlas; do not try to chown the NFS mount.
         systemd.tmpfiles.settings."10-aurral" = lib.mkForce { };
 
         systemd.services.aurral = {
           # The media mount is an automount, so requiring it at startup would
           # force the lazy mount. Let first access trigger it.
-          serviceConfig.UMask = lib.mkForce "0022";
+          serviceConfig.UMask = lib.mkForce "0002";
         };
 
         networking.firewall.interfaces."tailscale0".allowedTCPPorts = [

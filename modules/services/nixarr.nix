@@ -223,8 +223,9 @@
             ${mediaDir}/library \
             ${mediaDir}/library/shows \
             ${mediaDir}/library/movies
-          ${pkgs.coreutils}/bin/install -d -o root -g media -m 0775 \
-            ${mediaDir}/library/music
+          ${pkgs.coreutils}/bin/install -d -o root -g media -m 2775 \
+            ${mediaDir}/library/music \
+            ${mediaDir}/music_staging
 
           for dir in \
             ${mediaDir}/qbittorrent \
@@ -244,13 +245,17 @@
 
           # slskd previously created 0755 folders, which left the media group
           # unable to delete imported downloads over NFS. Repair existing
-          # entries; new ones use slskd's 0002 umask.
-          ${pkgs.findutils}/bin/find ${mediaDir}/slskd \
-            -exec chgrp media {} +
-          ${pkgs.findutils}/bin/find ${mediaDir}/slskd \
-            -type d -exec chmod g+rwxs {} +
-          ${pkgs.findutils}/bin/find ${mediaDir}/slskd \
-            -type f -exec chmod g+rw {} +
+          # entries; new ones use slskd's 0002 umask. Also repair the music
+          # library and staging area so the Organizer plugin can write and
+          # clean up files originally created by Aurral.
+          for dir in \
+            ${mediaDir}/slskd \
+            ${mediaDir}/library/music \
+            ${mediaDir}/music_staging; do
+            ${pkgs.findutils}/bin/find "$dir" -exec chgrp media {} +
+            ${pkgs.findutils}/bin/find "$dir" -type d -exec chmod g+rwxs {} +
+            ${pkgs.findutils}/bin/find "$dir" -type f -exec chmod g+rw {} +
+          done
         '';
       };
 

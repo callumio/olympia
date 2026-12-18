@@ -14,6 +14,7 @@ in
         modules.admin-user
         modules.tailscale
         modules.nixarr
+        modules.beets
         modules.nfs
         modules.zfs
         modules.impermanent

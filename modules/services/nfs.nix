@@ -40,8 +40,9 @@ _:
           enable = true;
           createMountPoints = true;
 
-          # Clients write as the media group so Aurral can manage the library
-          # and clean up slskd's downloads. Exposed on both the tailnet and LAN.
+          # Clients write as the media group so Aurral can manage its staging
+          # folder and clean up slskd's downloads. Exposed on both the tailnet
+          # and LAN.
           exports = {
             ${exportRoot} = {
               "${config.olympia.mesh.tailnetCidr}" = [
