@@ -102,6 +102,7 @@ _: {
               set -e
               ${pkgs.beets}/bin/beet mbsync -M
               ${pkgs.beets}/bin/beet lastgenre -f
+              ${pkgs.beets}/bin/beet move
             '';
             TimeoutStartSec = "infinity";
           };
