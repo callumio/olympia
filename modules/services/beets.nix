@@ -100,9 +100,9 @@ _: {
             StateDirectoryMode = "0775";
             ExecStart = pkgs.writeShellScript "beets-maintenance" ''
               set -e
-              ${pkgs.beets}/bin/beet mbsync -M
-              ${pkgs.beets}/bin/beet lastgenre -f
-              ${pkgs.beets}/bin/beet move
+              ${pkgs.beets}/bin/beet mbsync -M added:-15d..
+              ${pkgs.beets}/bin/beet lastgenre 'genre::^$'
+              ${pkgs.beets}/bin/beet move added:-15d..
             '';
             TimeoutStartSec = "infinity";
           };
