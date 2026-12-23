@@ -67,7 +67,7 @@ _: {
             UMask = "0002";
             StateDirectory = "beets";
             StateDirectoryMode = "0775";
-            ExecStart = "${pkgs.beets}/bin/beet import -q ${libraryDir}";
+            ExecStart = "${pkgs.beets}/bin/beet import -i -q ${libraryDir}";
             TimeoutStartSec = "infinity";
           };
         };
