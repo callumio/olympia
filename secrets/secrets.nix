@@ -43,6 +43,10 @@ in
     hermes
     admin
   ];
+  "aurral-oidc-env.age".publicKeys = [
+    hermes
+    admin
+  ];
   "homepage-env.age".publicKeys = [
     heimdall
     admin

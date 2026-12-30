@@ -14,9 +14,15 @@ _: {
     in
     {
       config = {
+        age.secrets.aurral-oidc-env = {
+          file = ../../secrets/aurral-oidc-env.age;
+          mode = "0400";
+        };
+
         services.aurral = {
           enable = true;
           inherit (svc) port;
+          environmentFile = config.age.secrets.aurral-oidc-env.path;
 
           environment = {
             # Aurral downloads into staging; the Organizer plugin moves finished
@@ -24,6 +30,18 @@ _: {
             LIBRARY_FOLDER = stagingDir;
             FILE_BROWSE_ROOTS = "${stagingDir},${libraryDir}";
             TRUST_PROXY = "true";
+
+            AURRAL_PUBLIC_URL = "https://${svc.host}";
+            OIDC_ENABLED = "true";
+            OIDC_ISSUER = "https://${config.olympia.services.pocketid.host}";
+            OIDC_REDIRECT_URI = "https://${svc.host}/sso/callback";
+            OIDC_SCOPES = "openid profile email groups";
+            OIDC_GROUPS_CLAIM = "groups";
+            OIDC_ADMIN_GROUPS = "media_admin";
+            OIDC_ALLOWED_GROUPS = "media_admin,music";
+            OIDC_DEFAULT_ROLE = "user";
+            OIDC_DOMAIN = "https://${config.olympia.services.pocketid.host}";
+            OIDC_ONLY = "true";
           };
 
           # The Organizer plugin writes into the library folder. It is a
