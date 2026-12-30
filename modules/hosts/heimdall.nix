@@ -10,6 +10,7 @@ in
       {
         config,
         lib,
+        pkgs,
         ...
       }:
       let
@@ -18,6 +19,8 @@ in
         ) config.olympia.services;
 
         mediaHosts = lib.unique (map (svc: svc.host) (lib.attrValues mediaServices));
+        mediaHost = lib.head mediaHosts;
+        pocketId = config.olympia.services.pocketid;
 
         mediaRoutesFor =
           host:
@@ -43,6 +46,7 @@ in
           modules.tailscale
           modules.caddy
           modules.homepage
+          modules.pocket-id
           modules.zfs
           modules.impermanent
         ];
@@ -72,30 +76,71 @@ in
 
         olympia.homepage.environmentFiles = [ config.age.secrets.homepage-env.path ];
 
-        age.secrets.media-basic-auth = {
-          file = ../../secrets/media-basic-auth.age;
+        age.secrets.media-oidc-env = {
+          file = ../../secrets/media-oidc-env.age;
           mode = "0400";
         };
 
-        services.caddy.environmentFile = config.age.secrets.media-basic-auth.path;
+        systemd.services.caddy.after = [ "pocket-id.service" ];
 
-        # The media management UIs live on atlas' tailnet address. Heimdall is
-        # their only public entry point, protected by basic auth, while APIs
-        # continue to use the tailnet ports directly. Hosts, paths, and ports
-        # come from the shared service registry.
-        services.caddy.virtualHosts = lib.genAttrs mediaHosts (host: {
-          extraConfig = ''
-            basic_auth {
-              admin {$MEDIA_BASIC_AUTH_HASH}
-            }
+        services.caddy = {
+          package = pkgs.caddy.withPlugins {
+            plugins = [ "github.com/greenpau/caddy-security@v1.8.1" ];
+            hash = "sha256-QHdh2irVZNAHvbKRkO5UCv1DbTvyNoxb3xDAacB91D8=";
+          };
 
-            ${mediaRoutesFor host}
+          environmentFile = config.age.secrets.media-oidc-env.path;
 
-            handle {
-              respond "Not found" 404
+          # Register the Pocket ID OIDC client with this callback URL:
+          # https://${mediaHost}/_authcrunch/oauth2/media_admin/authorization-code-callback
+          # and restrict access to the media-admin group in Pocket ID.
+          globalConfig = ''
+            security {
+              oauth identity provider pocketid {
+                realm pocketid
+                driver generic
+                client_id {env.POCKET_ID_CLIENT_ID}
+                client_secret {env.POCKET_ID_CLIENT_SECRET}
+                scopes openid email profile groups
+                base_auth_url https://${pocketId.host}
+                metadata_url http://127.0.0.1:${toString pocketId.port}/.well-known/openid-configuration
+                extract groups from userinfo
+                delay_start 3
+              }
+
+              authorization policy media_admin {
+                use oauth identity provider pocketid
+                oauth public origin https://${mediaHost}
+                oauth session lifetime 28800
+                allow roles media-admin
+              }
             }
           '';
-        });
+
+          # The media management UIs live on atlas' tailnet address. Heimdall is
+          # their only public entry point, protected by Pocket ID sign-in and
+          # limited to the media-admin group, while APIs continue to use the
+          # tailnet ports directly. Hosts, paths, and ports come from the shared
+          # service registry.
+          virtualHosts = lib.genAttrs mediaHosts (host: {
+            extraConfig = ''
+              route {
+                authorize with media_admin
+                ${mediaRoutesFor host}
+                handle {
+                  respond "Not found" 404
+                }
+              }
+            '';
+          });
+        };
+
+        assertions = [
+          {
+            assertion = builtins.length mediaHosts == 1;
+            message = "heimdall's media Caddy authorization expects exactly one media host in olympia.services.";
+          }
+        ];
 
         olympia.admins.admin.passwordFile = ../../secrets/heimdall-admin-pw.age;
 

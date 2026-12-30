@@ -87,6 +87,12 @@ _:
         description = "Vaultwarden HTTP port.";
       };
 
+      pocketid = lib.mkOption {
+        type = lib.types.port;
+        default = 1411;
+        description = "Pocket ID OIDC provider HTTP port.";
+      };
+
       flaresolverr = lib.mkOption {
         type = lib.types.port;
         default = 8191;

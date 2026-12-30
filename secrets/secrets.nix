@@ -17,7 +17,11 @@ in
     hermes
     admin
   ];
-  "media-basic-auth.age".publicKeys = [
+  "media-oidc-env.age".publicKeys = [
+    heimdall
+    admin
+  ];
+  "pocket-id-encryption-key.age".publicKeys = [
     heimdall
     admin
   ];

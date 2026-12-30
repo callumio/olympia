@@ -159,6 +159,15 @@ _: {
           upstreamHost = "hermes";
         };
 
+        pocketid = {
+          name = "Pocket ID";
+          description = "Passkeys and single sign-on";
+          icon = "pocket-id.png";
+          group = "Infrastructure";
+          host = publicHost "auth";
+          port = ports.pocketid;
+        };
+
         sonarr = {
           name = "Sonarr";
           description = "TV show management";
