@@ -93,7 +93,7 @@ in
 
           # Register the Pocket ID OIDC client with this callback URL:
           # https://${mediaHost}/_authcrunch/oauth2/media_admin/authorization-code-callback
-          # and restrict access to the media-admin group in Pocket ID.
+          # and restrict access to the media_admin group in Pocket ID.
           globalConfig = ''
             security {
               oauth identity provider pocketid {
@@ -112,14 +112,14 @@ in
                 use oauth identity provider pocketid
                 oauth public origin https://${mediaHost}
                 oauth session lifetime 28800
-                allow roles media-admin
+                allow roles media_admin
               }
             }
           '';
 
           # The media management UIs live on atlas' tailnet address. Heimdall is
           # their only public entry point, protected by Pocket ID sign-in and
-          # limited to the media-admin group, while APIs continue to use the
+          # limited to the media_admin group, while APIs continue to use the
           # tailnet ports directly. Hosts, paths, and ports come from the shared
           # service registry.
           virtualHosts = lib.genAttrs mediaHosts (host: {

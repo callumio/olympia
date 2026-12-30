@@ -40,6 +40,13 @@ _:
           reverse_proxy 127.0.0.1:${toString svc.port}
         '';
 
+        # Impermanence creates the bind-mounted directory root-owned, and the
+        # upstream module's tmpfiles "d" rule does not adjust an existing
+        # directory. Fix ownership before Pocket ID starts.
+        systemd.tmpfiles.rules = [
+          "z ${config.services.pocket-id.dataDir} 0755 ${config.services.pocket-id.user} ${config.services.pocket-id.group}"
+        ];
+
         olympia.persistence.directories = [ "/var/lib/pocket-id" ];
       };
     };
