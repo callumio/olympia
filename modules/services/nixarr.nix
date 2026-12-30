@@ -167,7 +167,14 @@
         };
       };
 
-      # Nixarr's settings-sync uses the local APIs without authentication.
+      # Authentication is handled by Caddy Security in front of the public
+      # media host. API calls still require the app API key.
+      services.sonarr.settings.auth.method = "External";
+      services.radarr.settings.auth.method = "External";
+      services.prowlarr.settings.auth.method = "External";
+
+      # Nixarr's settings-sync uses the local APIs with their API keys, and
+      # its assertions expect auth.required to allow local API access.
       services.sonarr.settings.auth.required = "DisabledForLocalAddresses";
       services.radarr.settings.auth.required = "DisabledForLocalAddresses";
       services.prowlarr.settings.auth.required = "DisabledForLocalAddresses";
@@ -190,9 +197,14 @@
         DYNACONF_GENERAL__BASE_URL = "/bazarr";
       };
 
-      # qui supports a configurable base URL via its own env prefix.
+      # qui supports a configurable base URL via its own env prefix. Caddy
+      # Security handles authentication on the public media host, so only allow
+      # local and tailnet peers (Caddy and Homepage on heimdall) to skip login.
       systemd.services.qui.environment = lib.mkIf config.nixarr.qbittorrent.qui.enable {
         QUI__BASE_URL = "/qui/";
+        QUI__AUTH_DISABLED = "true";
+        QUI__I_ACKNOWLEDGE_THIS_IS_A_BAD_IDEA = "true";
+        QUI__AUTH_DISABLED_ALLOWED_CIDRS = "127.0.0.1/32,::1/128,${config.olympia.mesh.tailnetCidr}";
       };
 
       systemd.tmpfiles.rules = [
