@@ -22,6 +22,26 @@ in
         mediaHost = lib.head mediaHosts;
         pocketId = config.olympia.services.pocketid;
 
+        mediaIndex = pkgs.writeTextDir "index.html" ''
+          <!doctype html>
+          <html lang="en">
+            <head>
+              <meta charset="utf-8">
+              <title>Media Management</title>
+            </head>
+            <body>
+              <h1>Media Management</h1>
+              <ul>
+                ${lib.concatStringsSep "\n" (
+                  lib.mapAttrsToList (_: svc: ''
+                    <li><a href="${lib.escapeXML svc.path}">${lib.escapeXML svc.name}</a> - ${lib.escapeXML svc.description}</li>
+                  '') (lib.filterAttrs (_: svc: svc.host == mediaHost) mediaServices)
+                )}
+              </ul>
+            </body>
+          </html>
+        '';
+
         mediaRoutesFor =
           host:
           lib.concatStringsSep "\n" (
@@ -127,6 +147,11 @@ in
               route {
                 authorize with media_admin
                 ${mediaRoutesFor host}
+                handle / {
+                  root * ${mediaIndex}
+                  rewrite * /index.html
+                  file_server
+                }
                 handle {
                   respond "Not found" 404
                 }
