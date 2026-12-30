@@ -103,7 +103,7 @@ in
                 client_secret {env.POCKET_ID_CLIENT_SECRET}
                 scopes openid email profile groups
                 base_auth_url https://${pocketId.host}
-                metadata_url http://127.0.0.1:${toString pocketId.port}/.well-known/openid-configuration
+                metadata_url http://${pocketId.host}/.well-known/openid-configuration
                 extract groups from userinfo
                 delay_start 3
               }

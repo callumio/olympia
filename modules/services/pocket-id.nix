@@ -1,11 +1,6 @@
-_:
-
-{
+_: {
   flake.modules.nixos.pocket-id =
-    {
-      config,
-      ...
-    }:
+    { config, ... }:
     let
       svc = config.olympia.services.pocketid;
     in
@@ -26,7 +21,7 @@ _:
 
             # Caddy runs on the same host, so token, userinfo, and JWKS
             # requests stay on loopback while browsers keep using APP_URL.
-            INTERNAL_APP_URL = "http://127.0.0.1:${toString svc.port}";
+            # INTERNAL_APP_URL = "http://127.0.0.1:${toString svc.port}";
 
             TRUST_PROXY = true;
             HOST = "127.0.0.1";
