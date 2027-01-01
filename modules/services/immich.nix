@@ -47,11 +47,9 @@ _: {
               clientId._secret = config.age.secrets.immich-oidc-client-id.path;
               clientSecret._secret = config.age.secrets.immich-oidc-client-secret.path;
               scope = "openid email profile groups";
-              buttonText = "Sign in with Pocket ID";
+              buttonText = "Sign in with Olympia SSO";
               autoRegister = true;
-              autoLaunch = false; # TODO:
-              mobileOverrideEnabled = true;
-              mobileRedirectUri = "https://${svc.host}/api/oauth/mobile-redirect";
+              autoLaunch = true;
             };
           };
         };
