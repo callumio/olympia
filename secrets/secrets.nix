@@ -47,6 +47,14 @@ in
     hermes
     admin
   ];
+  "immich-oidc-client-id.age".publicKeys = [
+    hermes
+    admin
+  ];
+  "immich-oidc-client-secret.age".publicKeys = [
+    hermes
+    admin
+  ];
   "homepage-env.age".publicKeys = [
     heimdall
     admin

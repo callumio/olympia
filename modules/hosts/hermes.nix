@@ -50,6 +50,7 @@ in
           modules.jellyfin
           modules.seerr
           modules.vaultwarden
+          modules.immich
         ];
 
         networking.hostId = "7d2a9c41";
@@ -82,6 +83,19 @@ in
         # so this uses a hard mount rather than a read-only soft mount.
         fileSystems.${config.olympia.storage.mediaMount} = nfsMount {
           share = "/${config.olympia.storage.nfsMediaExport}";
+          options = [
+            "rw"
+            "hard"
+            "rsize=1048576"
+            "wsize=1048576"
+            "actimeo=60"
+            "nconnect=4"
+            "nodiratime"
+          ];
+        };
+
+        fileSystems.${config.olympia.storage.photosMount} = nfsMount {
+          share = "/${config.olympia.storage.nfsPhotosExport}";
           options = [
             "rw"
             "hard"

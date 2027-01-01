@@ -93,6 +93,12 @@ _:
         description = "Pocket ID OIDC provider HTTP port.";
       };
 
+      immich = lib.mkOption {
+        type = lib.types.port;
+        default = 2283;
+        description = "Immich HTTP port.";
+      };
+
       flaresolverr = lib.mkOption {
         type = lib.types.port;
         default = 8191;

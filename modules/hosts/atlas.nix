@@ -153,7 +153,7 @@ in
               };
 
               photos = {
-                mountpoint = "/tank/photos";
+                mountpoint = config.olympia.storage.photosPath;
                 options = {
                   recordsize = "1M";
                   compression = "lz4";

@@ -27,6 +27,36 @@ _:
         description = "Name of the media export below the NFSv4 pseudo-root.";
       };
 
+      photosPath = lib.mkOption {
+        type = lib.types.str;
+        default = "/tank/photos";
+        description = "Mount point of the photos dataset on the NFS server.";
+      };
+
+      photosMount = lib.mkOption {
+        type = lib.types.str;
+        default = "/tank/photos";
+        description = "Mount point used to access the shared photos tree.";
+      };
+
+      nfsPhotosExport = lib.mkOption {
+        type = lib.types.str;
+        default = "photos";
+        description = "Name of the photos export below the NFSv4 pseudo-root.";
+      };
+
+      photosUid = lib.mkOption {
+        type = lib.types.int;
+        default = 987;
+        description = "UID that owns the photos dataset and runs Immich.";
+      };
+
+      photosGid = lib.mkOption {
+        type = lib.types.int;
+        default = 987;
+        description = "GID that owns the photos dataset and runs Immich.";
+      };
+
       disks = lib.mkOption {
         default = { };
         type = lib.types.attrsOf (

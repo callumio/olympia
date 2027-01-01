@@ -159,6 +159,16 @@ _: {
           upstreamHost = "hermes";
         };
 
+        immich = {
+          name = "Immich";
+          description = "Photos and videos";
+          icon = "immich.png";
+          group = "Media";
+          host = publicHost "photos";
+          port = ports.immich;
+          upstreamHost = "hermes";
+        };
+
         pocketid = {
           name = "Pocket ID";
           description = "Passkeys and single sign-on";

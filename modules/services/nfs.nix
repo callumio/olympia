@@ -2,11 +2,19 @@ _:
 
 {
   flake.modules.nixos.nfs =
-    { config, lib, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       cfg = config.olympia.nfs;
-      exportRoot = config.olympia.storage.nfsExportRoot;
-      mediaExportPath = "${exportRoot}/${config.olympia.storage.nfsMediaExport}";
+      storage = config.olympia.storage;
+      exportRoot = storage.nfsExportRoot;
+      mediaExportPath = "${exportRoot}/${storage.nfsMediaExport}";
+      photosExportPath = "${exportRoot}/${storage.nfsPhotosExport}";
+      inherit (storage) photosPath;
     in
     {
       options.olympia.nfs = {
@@ -34,6 +42,38 @@ _:
             "nofail"
           ];
           depends = [ config.olympia.storage.mediaPath ];
+        };
+
+        fileSystems.${photosExportPath} = {
+          device = photosPath;
+          fsType = "none";
+          options = [
+            "bind"
+            "nofail"
+          ];
+          depends = [ photosPath ];
+        };
+
+        # Immich runs on hermes and writes to the photos dataset over NFS.
+        # Create the shared directories after the dataset is mounted, owned by
+        # the fixed Immich UID so the client process can use its 0700 media
+        # location. The external library is readable by Immich but managed by
+        # admins in the media group.
+        systemd.services.nfs-photos-dirs = {
+          description = "Prepare shared photos directories";
+          wantedBy = [ "multi-user.target" ];
+          before = [ "nfs-server.service" ];
+          unitConfig.RequiresMountsFor = [ photosPath ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+          };
+          script = ''
+            ${pkgs.coreutils}/bin/install -d -m 0700 ${photosPath}/immich
+            ${pkgs.coreutils}/bin/chown ${toString storage.photosUid}:${toString storage.photosGid} ${photosPath}/immich
+            ${pkgs.coreutils}/bin/install -d -m 2775 ${photosPath}/external
+            ${pkgs.coreutils}/bin/chown ${toString cfg.squashUid}:${toString cfg.squashGid} ${photosPath}/external
+          '';
         };
 
         services.nfs.server = {
@@ -75,6 +115,21 @@ _:
                 "all_squash"
                 "anonuid=${toString cfg.squashUid}"
                 "anongid=${toString cfg.squashGid}"
+              ];
+            };
+
+            # No all_squash: preserve the client's immich UID/GID so files it
+            # creates stay accessible to it with Immich's 0700 umask.
+            ${photosExportPath} = {
+              "${config.olympia.mesh.tailnetCidr}" = [
+                "rw"
+                "nohide"
+                "no_subtree_check"
+              ];
+              "${config.olympia.lan.cidr}" = [
+                "rw"
+                "nohide"
+                "no_subtree_check"
               ];
             };
           };
